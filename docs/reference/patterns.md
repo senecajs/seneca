@@ -56,7 +56,9 @@ Matching is performed by [patrun](https://github.com/rjrodger/patrun):
    The option [`pattern.order`](options.md#pattern) names properties
    that are walked before the others: with `pattern: { order: ['srv'] }`
    a message `cmd:list,srv:user` with actions `cmd:list` and `srv:user`
-   runs the `srv:user` action. It changes this rule only.
+   runs the `srv:user` action. It changes this rule only, and changes
+   it alike for translations and subscriptions, which are matched by
+   the same rules.
 4. If nothing matches, the catch-all action runs if there is one;
    otherwise the message fails with `act_not_found` (or gets a `default$`
    result, or `{}` when `strict.find` is false).

@@ -2,7 +2,8 @@
 'use strict'
 
 // Option pattern.order: the property names that decide first between
-// patterns that match a message with as many properties.
+// patterns that match a message with as many properties, for actions,
+// translations and subscriptions alike.
 
 const assert = require('node:assert/strict')
 const { describe, it } = require('node:test')
@@ -229,6 +230,95 @@ describe('pattern-order', function () {
         code: 'invalid_options',
         message: /pattern\.order must not name the empty string/,
       },
+    )
+  })
+
+  it('translations', async () => {
+    // A pattern that is added is rewritten by the translation that
+    // matches it. Between two translations that match it with as many
+    // properties, the same order decides.
+    async function translated(opts) {
+      const si = make(opts)
+      si.translate('cmd:list', 'zone:a,cmd:null,srv:null')
+      si.translate('srv:user', 'zone:b,cmd:null,srv:null')
+      si.message('cmd:list,srv:user,x:1', async function () {
+        return { who: 'X' }
+      })
+      await si.ready()
+
+      return ['a', 'b'].filter((zone) =>
+        si.find('x:1,zone:' + zone, { exact: true }),
+      )
+    }
+
+    assert.deepEqual(await translated({}), ['a'])
+    assert.deepEqual(await translated({ pattern: { order: ['srv'] } }), ['b'])
+    assert.deepEqual(await translated({ pattern: { order: ['cmd'] } }), ['a'])
+
+    // A translation router that is supplied has its own order.
+    assert.deepEqual(
+      await translated({
+        pattern: { order: ['srv'] },
+        internal: { translationrouter: new Patrun({ gex: true }) },
+      }),
+      ['a'],
+    )
+    assert.deepEqual(
+      await translated({
+        internal: {
+          translationrouter: new Patrun({ gex: true, order: ['srv'] }),
+        },
+      }),
+      ['b'],
+    )
+  })
+
+  it('subscriptions', async () => {
+    // Every subscription that matches a message is called. They are
+    // called in the order of their patterns, which is the same order,
+    // for the message as it comes in and for the reply as it goes out.
+    async function subscribed(opts) {
+      const log = []
+      const si = make(opts, { BOTH: 'cmd:list,srv:user' })
+      si.sub('cmd:list', () => log.push('cmd'))
+      si.sub('srv:user', () => log.push('srv'))
+      si.sub('cmd:list,srv:user', () => log.push('both'))
+      si.sub({ cmd: 'list', out$: true }, () => log.push('cmd-out'))
+      si.sub({ srv: 'user', out$: true }, () => log.push('srv-out'))
+      await si.ready()
+
+      assert.equal((await si.post('cmd:list,srv:user')).who, 'BOTH')
+      return log
+    }
+
+    assert.deepEqual(await subscribed({}), [
+      'cmd',
+      'both',
+      'srv',
+      'cmd-out',
+      'srv-out',
+    ])
+
+    assert.deepEqual(await subscribed({ pattern: { order: ['srv'] } }), [
+      'srv',
+      'both',
+      'cmd',
+      'srv-out',
+      'cmd-out',
+    ])
+
+    // Subscription routers that are supplied have their own order.
+    assert.deepEqual(
+      await subscribed({
+        pattern: { order: ['srv'] },
+        internal: {
+          subrouter: {
+            inward: new Patrun({ gex: true }),
+            outward: new Patrun({ gex: true }),
+          },
+        },
+      }),
+      ['cmd', 'both', 'srv', 'cmd-out', 'srv-out'],
     )
   })
 

@@ -6,8 +6,10 @@
   same number of properties. The other names follow in alphabetical
   order, as before. With `pattern: { order: ['srv'] }`, a message
   `cmd:list,srv:user` runs the `srv:user` action and not the `cmd:list`
-  action. A pattern with more properties still wins. With no names, which
-  is the default, nothing changes. Needs patrun 8.
+  action. A pattern with more properties still wins. The same order
+  decides which translation applies to a pattern that is added, and the
+  order in which the subscriptions that match a message are called. With
+  no names, which is the default, nothing changes. Needs patrun 8.
 
 ## 4.0.0 2026-10-21
 

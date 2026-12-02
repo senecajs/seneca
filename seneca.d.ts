@@ -248,7 +248,10 @@ declare namespace Seneca {
         };
         /** Pattern matching. See docs/reference/options.md#pattern. */
         pattern?: {
-            /** Property names that decide first between equally specific patterns. */
+            /**
+             * Property names that decide first between equally specific
+             * patterns, of actions, translations and subscriptions.
+             */
             order?: string[];
         };
         history?: {
