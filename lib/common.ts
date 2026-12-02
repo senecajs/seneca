@@ -215,56 +215,90 @@ function has_glob(patobj: any): boolean {
 }
 
 
-// The data that a router holds for the pattern with exactly these
-// properties, or undefined when it does not hold that pattern.
+// The patterns that Seneca has added to each router, by key, with the
+// data that the router holds for each: the definition of an action, or
+// the list of the subscriptions of a pattern.
 //
 // A router's `find` takes a message, and a pattern is not always found
 // by matching it as one. The glob of a pattern is then text like any
 // other, which a different glob may match, and a pattern that the router
 // does not hold may be matched by a glob, or a `*`, of one that it does.
+// A router can list its patterns, but takes time in proportion to their
+// number to do so, which is too slow for each `add` and `sub`.
+const HELD = new WeakMap<object, Map<string, any>>()
+
+
+// What tells a pattern from every other: its property names, in order,
+// each with the text of its value, as a router compares them. A property
+// that is not set is not part of a pattern.
 //
 // With `rules`, the object and function values of `patobj` are the
 // validation rules of an action pattern, and are passed over. Without,
-// no pattern has such a value, so none is found.
-function find_pattern(router: any, patobj: any, rules?: boolean): any {
-  const pairs: any = {}
+// no pattern has such a value, and there is no key.
+function pattern_key(patobj: any, rules?: boolean): string | undefined {
+  const pairs: string[][] = []
 
   for (const key of Object.keys(patobj || {})) {
     const val = patobj[key]
     const kind = typeof val
 
-    // A property that is not set is not part of a pattern.
     if (null == val) {
       continue
     }
 
     // Strings, numbers and booleans are pattern values.
     if ('string' === kind || 'number' === kind || 'boolean' === kind) {
-      pairs[key] = val
+      pairs.push([key, String(val)])
     }
     else if (!(rules && ('object' === kind || 'function' === kind))) {
       return undefined
     }
   }
 
-  const keys = Object.keys(pairs)
+  pairs.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
 
-  // The patterns with these property names and no others. A `*` asks for
-  // any value, so the values are compared as well.
-  const entries = router.list(pairs, true)
+  return JSON.stringify(pairs)
+}
 
-  for (let eI = 0; eI < entries.length; eI++) {
-    const match = entries[eI].match
 
-    if (
-      Object.keys(match).length === keys.length &&
-      keys.every((key) => String(pairs[key]) === String(match[key]))
-    ) {
-      return entries[eI].data
+// The patterns of a router, by key. A router that was supplied with
+// patterns in it is read once, when it is first seen.
+function held_patterns(router: any): Map<string, any> {
+  let held = HELD.get(router)
+
+  if (!held) {
+    held = new Map()
+
+    const entries = router.list()
+    for (let eI = 0; eI < entries.length; eI++) {
+      held.set(pattern_key(entries[eI].match) as string, entries[eI].data)
     }
+
+    HELD.set(router, held)
   }
 
-  return undefined
+  return held
+}
+
+
+// Note the data that a router now holds for a pattern. Call it after
+// each `router.add`.
+function hold_pattern(router: any, patobj: any, data: any): void {
+  const key = pattern_key(patobj)
+
+  if (void 0 !== key) {
+    held_patterns(router).set(key, data)
+  }
+}
+
+
+// The data that a router holds for the pattern with exactly these
+// properties, or undefined when it does not hold that pattern. `rules`
+// is as for `pattern_key`.
+function find_pattern(router: any, patobj: any, rules?: boolean): any {
+  const key = pattern_key(patobj, rules)
+
+  return void 0 === key ? undefined : held_patterns(router).get(key)
 }
 
 
@@ -968,6 +1002,7 @@ export {
   pincanon,
   has_glob,
   find_pattern,
+  hold_pattern,
   noop,
   clean,
   deep,

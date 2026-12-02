@@ -165,6 +165,13 @@ documentation tools) but is not enforced.
 * `seneca.find(pattern, { exact: true })`: the action definition for the
   pattern; without `exact`, the definition that would handle a message
   with these properties.
+
+  Where no action has the pattern itself, both answer for a message
+  with exactly these properties. So `seneca.has('cmd:get')` is also true
+  when an action `cmd:*` or `cmd:g*` would take the value, and when
+  there is a catch-all action. To ask whether a pattern itself has an
+  action, look for it among the patterns of `seneca.list(pattern)`,
+  which also gives the patterns that add properties to it.
 * `seneca.list(query)`: the patterns of all actions that the
   [query](#queries) selects; `seneca.list()` lists all patterns. The
   order of the list does not depend on the order of adding.

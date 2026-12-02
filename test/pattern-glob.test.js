@@ -365,6 +365,128 @@ describe('pattern-glob', function () {
     assert.deepEqual(seen, ['first', 'second', 'star'])
   })
 
+  it('prior-by-exact-pattern', async () => {
+    // The canonical string of a pattern leaves out a property name with
+    // a `$` inside it, so these two patterns have the same one. Each
+    // still keeps its own prior.
+    const si = make({
+      ONE: { a$b: '?', c: 'x' },
+      STAR: { a$b: '*', c: 'x' },
+    })
+    await si.ready()
+
+    si.add({ a$b: '*', c: 'x' }, around('O'))
+    await si.ready()
+
+    assert.equal(await who(si, { a$b: 'zz', c: 'x' }), 'O(STAR)')
+    assert.equal(await who(si, { a$b: 'z', c: 'x' }), 'ONE')
+  })
+
+  it('lookups-do-not-list-the-router', async () => {
+    // Listing a router takes time in proportion to its patterns, so a
+    // lookup for each `add` and `sub` must not do it. A router is listed
+    // once at most, when it is first seen.
+    const si = make()
+    await si.ready()
+
+    const count = { act: 0, sub: 0 }
+    const actrouter = si.private$.actrouter
+    const subrouter = si.private$.subrouter.inward
+    const actlist = actrouter.list
+    const sublist = subrouter.list
+
+    actrouter.list = function () {
+      count.act++
+      return actlist.apply(this, arguments)
+    }
+    subrouter.list = function () {
+      count.sub++
+      return sublist.apply(this, arguments)
+    }
+
+    const action = (msg, reply) => reply({ who: 'A' })
+    const seen = []
+
+    for (let i = 0; i < 200; i++) {
+      si.sub({ topic: 't' + i }, () => seen.push('t' + i))
+      si.sub({ topic: 't' + i + '?' }, () => seen.push('t' + i + '?'))
+      si.add({ cmd: 'c' + i }, action)
+      si.add({ cmd: 'c' + i + '?' }, action)
+      si.add({ cmd: 'c' + i + '?' }, around('O'))
+      assert.ok(si.has({ cmd: 'c' + i + '?' }))
+      assert.equal(
+        si.find({ cmd: 'c' + i + '?' }, { exact: true }).pattern,
+        'cmd:c' + i + '?',
+      )
+    }
+    await si.ready()
+
+    assert.deepEqual(count, { act: 0, sub: 1 })
+
+    assert.equal(await who(si, 'cmd:c7'), 'A')
+    assert.equal(await who(si, 'cmd:c7x'), 'O(A)')
+    assert.equal(await who(si, 'cmd:c17x'), 'O(A)')
+
+    seen.length = 0
+    await si.post('cmd:c7,topic:t7')
+    await si.post('cmd:c7,topic:t17')
+    assert.deepEqual(seen, ['t7', 't17', 't1?'])
+  })
+
+  it('long-glob', async () => {
+    // Asking for a pattern does not compile its glob.
+    const si = make({ A: 'a:y*' })
+    await si.ready()
+
+    const long = 'x'.repeat(130000) + '*'
+
+    assert.equal(si.has({ a: long }), false)
+    assert.equal(si.find({ a: long }, { exact: true }), null)
+  })
+
+  it('supplied-router', async () => {
+    // The patterns of a router that Seneca did not fill are read when it
+    // is first asked for one.
+    const Patrun = require('patrun')
+    const { find_pattern, hold_pattern } = require('../lib/common')
+
+    const router = Patrun({ gex: true })
+      .add({ a: 'x?' }, 'ONE')
+      .add({ a: 'x*' }, 'ANY')
+      .add({ a: 1, b: true }, 'AB')
+      .add({}, 'ROOT')
+
+    assert.equal(find_pattern(router, { a: 'x*' }), 'ANY')
+    assert.equal(find_pattern(router, { a: 'x?' }), 'ONE')
+    assert.equal(find_pattern(router, { b: 'true', a: '1' }), 'AB')
+    assert.equal(find_pattern(router, {}), 'ROOT')
+
+    // A pattern is not found by a value that one of its globs matches,
+    // nor by some of its properties.
+    assert.equal(find_pattern(router, { a: 'xy' }), undefined)
+    assert.equal(find_pattern(router, { a: 1 }), undefined)
+    assert.equal(find_pattern(router, { a: 1, b: true, c: 1 }), undefined)
+
+    // A property that is not set is not part of a pattern. A validation
+    // rule is passed over only where the pattern may have rules.
+    assert.equal(find_pattern(router, { a: 'x*', n: null, u: void 0 }), 'ANY')
+    assert.equal(find_pattern(router, { a: 'x*', r: Number }, true), 'ANY')
+    assert.equal(find_pattern(router, { a: 'x*', r: Number }), undefined)
+    assert.equal(find_pattern(router, { a: 'x*', r: 1n }, true), undefined)
+
+    // Values that differ only in how they are written are one pattern.
+    router.add({ c: 1.5, d: '*' }, 'CD')
+    hold_pattern(router, { c: 1.5, d: '*' }, 'CD')
+    assert.equal(find_pattern(router, { d: '*', c: '1.5' }), 'CD')
+    assert.equal(find_pattern(router, { c: 1.5, d: '**' }), undefined)
+
+    // Text that looks like the separators of a key is only text.
+    router.add({ e: 'x","f","y' }, 'E')
+    hold_pattern(router, { e: 'x","f","y' }, 'E')
+    assert.equal(find_pattern(router, { e: 'x', f: 'y' }), undefined)
+    assert.equal(find_pattern(router, { e: 'x","f","y' }), 'E')
+  })
+
   it('subscription-pattern-values', async () => {
     const si = make({ ANY: '' })
     const seen = []

@@ -19,6 +19,7 @@ import {
   find_gubu_shape,
   has_glob,
   find_pattern,
+  hold_pattern,
 } from './common'
 
 
@@ -307,10 +308,7 @@ const task = {
 
     // An action that has this very pattern is the prior. With a glob in
     // the pattern, matching it as a message may find another action.
-    if (
-      has_glob(pattern) &&
-      (!priordef || priordef.pattern !== actdef.pattern)
-    ) {
+    if (has_glob(pattern)) {
       priordef =
         find_pattern(spec.ctx.private.actrouter, pattern, true) || priordef
     }
@@ -426,6 +424,7 @@ const task = {
       })
 
       private$.actrouter.add(pattern, actdef)
+      hold_pattern(private$.actrouter, pattern, actdef)
 
       // Remembered so that error text can show pattern values only.
       for (const key of Object.keys(pattern)) {
