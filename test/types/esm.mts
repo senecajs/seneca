@@ -4,7 +4,11 @@
 import Seneca from 'seneca'
 import type { Instance, Options } from 'seneca'
 
-const options: Options = { tag: 'types', timeout: 2222 }
+const options: Options = {
+  tag: 'types',
+  timeout: 2222,
+  pattern: { order: ['srv'] },
+}
 const seneca: Instance = Seneca(options)
 
 seneca
@@ -38,6 +42,9 @@ async function run(): Promise<void> {
   const opts = seneca.options()
   const timeout: number | undefined = opts.timeout
   void timeout
+
+  const order: string[] | undefined = opts.pattern?.order
+  void order
 
   const chained: Seneca.Instance = seneca.options({ timeout: 3333 }, true)
   void chained

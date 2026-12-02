@@ -228,6 +228,17 @@ const option_defaults = {
     exports: false,
   },
 
+  // Pattern matching.
+  pattern: {
+    // Property names that decide first, in this order, between patterns
+    // that match a message with as many properties. The other names
+    // follow in alphabetical order, which is the order of them all when
+    // none is named. It is the order of the action router, of the
+    // translation router and of the subscription routers. Read once, when
+    // the instance is made.
+    order: [String],
+  },
+
   // Keep a transient time-ordered history of actions submitted
   history: {
     // History log is active.
@@ -896,6 +907,14 @@ namespace Seneca {
       maxloop?: number
       exports?: boolean
     }
+    /** Pattern matching. See docs/reference/options.md#pattern. */
+    pattern?: {
+      /**
+       * Property names that decide first between equally specific
+       * patterns, of actions, translations and subscriptions.
+       */
+      order?: string[]
+    }
     history?: { active?: boolean; prune?: boolean; interval?: number }
     trace?: Record<string, any>
     stats?: { size?: number; interval?: number; running?: boolean }
@@ -1082,6 +1101,38 @@ namespace Seneca {
 export = Seneca
 
 
+// The property names that the pattern routers compare first: option
+// pattern.order. Each is named once, and none is the empty string, which
+// is not a property name. A mistake here would be hard to see later, as a
+// message would only go to another action than was meant.
+function pattern_order(order: string[]) {
+  const names: string[] = []
+
+  for (const name of order || []) {
+    if ('' === name) {
+      throw error('invalid_options', {
+        message:
+          'pattern.order must not name the empty string,' +
+          ' which is not a property name',
+      })
+    }
+
+    if (names.includes(name)) {
+      throw error('invalid_options', {
+        message:
+          'pattern.order names the property ' +
+          JSON.stringify(name) +
+          ' twice',
+      })
+    }
+
+    names.push(name)
+  }
+
+  return names
+}
+
+
 // Create a new Seneca instance.
 function make_seneca(initial_opts?: any) {
   // Create a private context.
@@ -1110,18 +1161,25 @@ function make_seneca(initial_opts?: any) {
     err: start_opts.internal.print.err || Print.internal_err,
   }
 
+  // The property names that the instance's pattern routers compare
+  // first: option pattern.order. One order for all four, so that actions,
+  // translations and subscriptions are chosen between alike. A router
+  // that is supplied keeps its own.
+  const order = pattern_order(start_opts.pattern.order)
+
   // These need to come from options as required during construction.
-  private$.actrouter = start_opts.internal.actrouter || Patrun({ gex: true })
+  private$.actrouter =
+    start_opts.internal.actrouter || Patrun({ gex: true, order })
 
   private$.translationrouter =
-    start_opts.internal.translationrouter || Patrun({ gex: true })
+    start_opts.internal.translationrouter || Patrun({ gex: true, order })
 
   const soi_subrouter = start_opts.internal.subrouter || {}
 
   private$.subrouter = {
     // Check for legacy inward router
-    inward: soi_subrouter.inward || Patrun({ gex: true }),
-    outward: soi_subrouter.outward || Patrun({ gex: true }),
+    inward: soi_subrouter.inward || Patrun({ gex: true, order }),
+    outward: soi_subrouter.outward || Patrun({ gex: true, order }),
   }
 
 

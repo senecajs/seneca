@@ -124,6 +124,12 @@ values (passwords in URLs replaced) and the names of the other keys
 | `strict.maxloop` | `11` | Reserved; not read by Seneca 4 (see `limits.maxparents`). |
 | `strict.exports` | `false` | When true, `seneca.export(key)` for an unknown key is a fatal `export_not_found` error instead of returning `undefined`. |
 
+## `pattern`
+
+| Option | Default | Effect |
+| ------ | ------- | ------ |
+| `pattern.order` | `[]` | Property names that decide first, in the order given, between actions whose patterns match a message with the same number of properties. The other names follow in alphabetical order. With `['srv']`, a message `cmd:list,srv:user` runs the `srv:user` action and not the `cmd:list` action. A pattern with more properties still wins, whatever its names. The same order decides which translation (`seneca.translate`) applies to a pattern that is added, and the order in which the subscriptions (`seneca.sub`) that match a message are called. Each name is given once: a repeated name is an `invalid_options` error. Read when the instance is created; a later `seneca.options()` does not change it. See [Patterns: matching](patterns.md#matching). |
+
 ## `history`
 
 | Option | Default | Effect |
@@ -178,9 +184,9 @@ logged or printed.
 | `internal.print.err` | `null` | Function used instead of `console.error`. |
 | `internal.logger` | none | Logger function; takes precedence over `logger` and `log.logger`. |
 | `internal.module` | none | Module object used to resolve plugin names. |
-| `internal.actrouter` | none | Replacement action router (a Patrun instance). |
-| `internal.translationrouter` | none | Replacement router for `seneca.translate`. |
-| `internal.subrouter` | none | Replacement subscription routers: `{ inward, outward }`. |
+| `internal.actrouter` | none | Replacement action router (a Patrun instance). `pattern.order` is not applied to it: give the router its own `order` option. |
+| `internal.translationrouter` | none | Replacement router for `seneca.translate`. `pattern.order` is not applied to it. |
+| `internal.subrouter` | none | Replacement subscription routers: `{ inward, outward }`. `pattern.order` is not applied to them. |
 
 ## `transport`
 

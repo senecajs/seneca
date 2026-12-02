@@ -168,6 +168,16 @@ const option_defaults = {
         // Exports must exist
         exports: false,
     },
+    // Pattern matching.
+    pattern: {
+        // Property names that decide first, in this order, between patterns
+        // that match a message with as many properties. The other names
+        // follow in alphabetical order, which is the order of them all when
+        // none is named. It is the order of the action router, of the
+        // translation router and of the subscription routers. Read once, when
+        // the instance is made.
+        order: [String],
+    },
     // Keep a transient time-ordered history of actions submitted
     history: {
         // History log is active.
@@ -496,6 +506,30 @@ Seneca.util = seneca_util;
 Seneca.valid = shape_1.Shape;
 // Internals for Seneca's own tests; not part of the public API.
 Seneca.test$ = { intern: intern };
+// The property names that the pattern routers compare first: option
+// pattern.order. Each is named once, and none is the empty string, which
+// is not a property name. A mistake here would be hard to see later, as a
+// message would only go to another action than was meant.
+function pattern_order(order) {
+    const names = [];
+    for (const name of order || []) {
+        if ('' === name) {
+            throw error('invalid_options', {
+                message: 'pattern.order must not name the empty string,' +
+                    ' which is not a property name',
+            });
+        }
+        if (names.includes(name)) {
+            throw error('invalid_options', {
+                message: 'pattern.order names the property ' +
+                    JSON.stringify(name) +
+                    ' twice',
+            });
+        }
+        names.push(name);
+    }
+    return names;
+}
 // Create a new Seneca instance.
 function make_seneca(initial_opts) {
     // Create a private context.
@@ -517,15 +551,21 @@ function make_seneca(initial_opts) {
         log: start_opts.internal.print.log || print_1.Print.internal_log,
         err: start_opts.internal.print.err || print_1.Print.internal_err,
     };
+    // The property names that the instance's pattern routers compare
+    // first: option pattern.order. One order for all four, so that actions,
+    // translations and subscriptions are chosen between alike. A router
+    // that is supplied keeps its own.
+    const order = pattern_order(start_opts.pattern.order);
     // These need to come from options as required during construction.
-    private$.actrouter = start_opts.internal.actrouter || (0, patrun_1.Patrun)({ gex: true });
+    private$.actrouter =
+        start_opts.internal.actrouter || (0, patrun_1.Patrun)({ gex: true, order });
     private$.translationrouter =
-        start_opts.internal.translationrouter || (0, patrun_1.Patrun)({ gex: true });
+        start_opts.internal.translationrouter || (0, patrun_1.Patrun)({ gex: true, order });
     const soi_subrouter = start_opts.internal.subrouter || {};
     private$.subrouter = {
         // Check for legacy inward router
-        inward: soi_subrouter.inward || (0, patrun_1.Patrun)({ gex: true }),
-        outward: soi_subrouter.outward || (0, patrun_1.Patrun)({ gex: true }),
+        inward: soi_subrouter.inward || (0, patrun_1.Patrun)({ gex: true, order }),
+        outward: soi_subrouter.outward || (0, patrun_1.Patrun)({ gex: true, order }),
     };
     // Setup event handlers, if defined
     var event_names = ['log', 'act-in', 'act-out', 'act-err', 'ready', 'close'];
