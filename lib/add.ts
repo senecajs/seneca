@@ -20,6 +20,7 @@ import {
   has_glob,
   find_pattern,
   hold_pattern,
+  holds_pattern,
 } from './common'
 
 
@@ -313,10 +314,16 @@ const task = {
         find_pattern(spec.ctx.private.actrouter, pattern, true) || priordef
     }
 
-    if (priordef && strict_add && priordef.pattern !== actdef.pattern) {
+    if (priordef && strict_add) {
       // only exact action patterns are overridden
       // use .wrap for pin-based patterns
-      priordef = null
+      // The canonical strings decide only for a definition that was not
+      // added here: they leave out some property names.
+      const same = holds_pattern(priordef, pattern, true)
+
+      if (!(same ?? priordef.pattern === actdef.pattern)) {
+        priordef = null
+      }
     }
 
     if (priordef) {
@@ -424,7 +431,7 @@ const task = {
       })
 
       private$.actrouter.add(pattern, actdef)
-      hold_pattern(private$.actrouter, pattern, actdef)
+      hold_pattern(pattern, actdef)
 
       // Remembered so that error text can show pattern values only.
       for (const key of Object.keys(pattern)) {

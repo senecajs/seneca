@@ -12,7 +12,8 @@ declare function parse_jsonic(str: any, code: any): any;
 declare function pattern(patobj: any): any;
 declare function pincanon(inpin: any): any;
 declare function has_glob(patobj: any): boolean;
-declare function hold_pattern(router: any, patobj: any, data: any): void;
+declare function hold_pattern(patobj: any, data: any): void;
+declare function holds_pattern(data: any, patobj: any, rules?: boolean): boolean | undefined;
 declare function find_pattern(router: any, patobj: any, rules?: boolean): any;
 declare function noop(): void;
 declare function clean(obj: any, opts?: any): any;
@@ -60,4 +61,4 @@ declare class ActHistory {
 }
 declare function message_props_shape(): import("shape").Node<undefined>;
 declare function find_gubu_shape(value: any, path?: string, seen?: Set<unknown>): string | null;
-export { pins, find_gubu_shape, message_props_shape, promiser, stringify, wrap_error, make_plugin_key, parse_jsonic, pattern, pincanon, has_glob, find_pattern, hold_pattern, noop, clean, deep, each, makedie, make_standard_act_log_entry, make_standard_err_log_entry, resolve_option, autoincr, make_callpoint, make_trace_desc, history, print, tagnid, idnid, inspect, error, msgstr, jsonic_stringify, TRACE_PATTERN, TRACE_ID, TRACE_INSTANCE, TRACE_TAG, TRACE_VERSION, TRACE_START, TRACE_END, TRACE_SYNC, TRACE_ACTION, OWN_ERROR, };
+export { pins, find_gubu_shape, message_props_shape, promiser, stringify, wrap_error, make_plugin_key, parse_jsonic, pattern, pincanon, has_glob, find_pattern, hold_pattern, holds_pattern, noop, clean, deep, each, makedie, make_standard_act_log_entry, make_standard_err_log_entry, resolve_option, autoincr, make_callpoint, make_trace_desc, history, print, tagnid, idnid, inspect, error, msgstr, jsonic_stringify, TRACE_PATTERN, TRACE_ID, TRACE_INSTANCE, TRACE_TAG, TRACE_VERSION, TRACE_START, TRACE_END, TRACE_SYNC, TRACE_ACTION, OWN_ERROR, };

@@ -73,7 +73,7 @@ function api_sub(this: any) {
     let sub_actions = find_pattern(router, sub_pattern)
     if (!sub_actions) {
       router.add(sub_pattern, (sub_actions = []))
-      hold_pattern(router, sub_pattern, sub_actions)
+      hold_pattern(sub_pattern, sub_actions)
       sub_actions.pattern = common_pattern(sub_pattern)
     }
     sub_actions.push(action)
