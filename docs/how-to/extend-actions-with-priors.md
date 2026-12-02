@@ -78,7 +78,9 @@ seneca.add('role:shop,cmd:price,item:apple,strict$:{add:true}', action)
 ## Extend many patterns at once
 
 `seneca.wrap(pin, wrapper)` adds the wrapper as a new action for every
-existing pattern matching the pin (globs allowed; `''` for all):
+existing pattern that the pin selects. A value in the pin is asked for
+exactly, `*` asks for a property with any value, and `''` selects all
+patterns (see [Queries](../reference/patterns.md#queries)):
 
 ```js
 seneca.wrap('role:shop,cmd:*', function (msg, reply) {

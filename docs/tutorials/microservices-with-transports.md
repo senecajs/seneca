@@ -89,7 +89,7 @@ is what you want for a service), then the ready message. The `tag`
 option labels the instance in logs.
 
 The pin `role:shop,cmd:*` says which messages this listener accepts:
-any `role:shop` message with any `cmd`. The `*` is a glob.
+any `role:shop` message with any `cmd`. The `*` matches any value.
 
 ## 4. The client
 
@@ -149,12 +149,10 @@ What happened:
 * The service's own log (the first terminal) shows each message it
   handled, with the client's instance id in the tracking headers.
 
-One caution when combining glob pins with local patterns: adding a
-*more specific* local pattern such as `role:shop,cmd:price,item:sample`
-under the pin `role:shop,cmd:*` would route every `cmd:price` message
-into that exact branch, and messages for other items would then match
-nothing. Override the same pattern and use `prior`, as above, or give
-the client explicit pins per command.
+A *more specific* local pattern such as
+`role:shop,cmd:price,item:sample` can be added under the pin
+`role:shop,cmd:*` as well. It handles the messages that match it, and
+the `cmd:price` messages for other items still go to the service.
 
 Stop the service with Ctrl-C when you are done.
 

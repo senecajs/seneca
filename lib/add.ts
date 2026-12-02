@@ -17,6 +17,10 @@ import {
   parse_jsonic,
   message_props_shape,
   find_gubu_shape,
+  has_glob,
+  find_pattern,
+  hold_pattern,
+  holds_pattern,
 } from './common'
 
 
@@ -301,12 +305,24 @@ const task = {
 
     let addroute = true
 
-    var priordef = instance.find(pattern)
+    // An action that has this very pattern is the prior. With a glob in
+    // the pattern, matching it as a message may find another action.
+    var priordef = has_glob(pattern)
+      ? find_pattern(spec.ctx.private.actrouter, pattern, true)
+      : null
 
-    if (priordef && strict_add && priordef.pattern !== actdef.pattern) {
+    priordef = priordef || instance.find(pattern)
+
+    if (priordef && strict_add) {
       // only exact action patterns are overridden
       // use .wrap for pin-based patterns
-      priordef = null
+      // The canonical strings decide only for a definition that was not
+      // added here: they leave out some property names.
+      const same = holds_pattern(priordef, pattern, true)
+
+      if (!(same ?? priordef.pattern === actdef.pattern)) {
+        priordef = null
+      }
     }
 
     if (priordef) {
@@ -414,6 +430,7 @@ const task = {
       })
 
       private$.actrouter.add(pattern, actdef)
+      hold_pattern(pattern, actdef)
 
       // Remembered so that error text can show pattern values only.
       for (const key of Object.keys(pattern)) {

@@ -1,16 +1,4 @@
 
-## Unreleased
-
-* New option `pattern.order`: property names that decide first, in the
-  order given, between actions whose patterns match a message with the
-  same number of properties. The other names follow in alphabetical
-  order, as before. With `pattern: { order: ['srv'] }`, a message
-  `cmd:list,srv:user` runs the `srv:user` action and not the `cmd:list`
-  action. A pattern with more properties still wins. The same order
-  decides which translation applies to a pattern that is added, and the
-  order in which the subscriptions that match a message are called. With
-  no names, which is the default, nothing changes. Needs patrun 8.
-
 ## 4.0.0 2026-10-21
 
 First stable release of Seneca 4. See "Upgrading from 3.x" below.
@@ -263,6 +251,81 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
 * Releases are published by GitHub Actions using npm trusted publishing
   (OpenID Connect) with provenance; no npm tokens are used. See
   docs/how-to/create-a-release.md.
+* Patterns are matched by [patrun](https://github.com/rjrodger/patrun)
+  8; 4.0.0-rc and Seneca 3 used patrun 7. Which action handles a message
+  follows the rules of docs/reference/patterns.md in every case, and no
+  longer depends on the order in which the actions were added:
+  * The pattern with the most properties always wins. With actions
+    `a:1` and `b:2,c:3`, the message `a:1,b:2,c:3` runs the `b:2,c:3`
+    action. It ran the `a:1` action, as `a` comes first in the alphabet.
+    The same holds for the translation that applies to a pattern.
+  * Of two globs that match a value, the narrower wins, and a `*` comes
+    after every glob. With actions `cmd:l*` and `cmd:li*`, the message
+    `cmd:list` runs the `cmd:li*` action, and with `cmd:*` and `cmd:l*`
+    it runs the `cmd:l*` action. Before, the action that was added first
+    ran.
+  * An exact value no longer hides a glob. With actions
+    `role:shop,cmd:*` and `role:shop,cmd:price,item:sample`, the message
+    `role:shop,cmd:price,item:apple` runs the `cmd:*` action. It failed
+    with `act_not_found`.
+  * A message property is matched against patterns only when its value
+    is a string, a number or a boolean. An array or another object was
+    matched as the text it converts to, so `{ cmd: ['list'] }` ran the
+    `cmd:list` action. Such a value now matches no pattern.
+  * Pattern property names and values that name members of
+    `Object.prototype`, such as `constructor` and `toString`, are text
+    like any other to the router (see "Hardened" in patrun's
+    CHANGELOG.md). `seneca.list` left some of these patterns out, and
+    now lists them.
+* `seneca.list`, and with it `seneca.wrap` and the deprecated
+  `seneca.findpins`, select patterns as patrun 8 does:
+  * A value in the query is asked for exactly, or is `*` for any value.
+    A glob is no longer a test of the values of other patterns:
+    `seneca.list('role:shop,cmd:get*')` listed the patterns with
+    `cmd:getone` and `cmd:getall`, and now lists only a pattern whose
+    own value is the glob `get*`. See "Upgrading from 3.x".
+  * Patterns that have a glob or a `*` as a value are listed, and so
+    `seneca.wrap('role:shop,cmd:*', wrapper)` wraps their actions too.
+    They were left out.
+  * Patterns are listed in a fixed order, by property name and value,
+    and not in the order of adding.
+* The action that has the same pattern is the prior of an action added
+  for a pattern with a glob. `seneca.add` and `seneca.wrap` looked for
+  it by matching the pattern as a message, and another glob could match
+  the text of the glob: with actions `cmd:a?` and `cmd:a*`, an override
+  of `cmd:a*` got the `cmd:a?` action as its prior.
+  `seneca.find(pattern, { exact: true })` and `seneca.has(pattern)` find
+  a pattern with a glob in the same way, and so does the `info` function
+  of the `transport/utils` export. With `strict.add`, an action is a
+  prior only when it has the very pattern that is added: a property that
+  is set to `undefined` is not part of a pattern, and a property name
+  with a `$` inside it is.
+* A subscription is called for the messages that its own pattern
+  matches:
+  * A subscription whose pattern has a glob or a `*` is called for every
+    message that matches it. It was missed when a subscription added
+    before it had the exact value, or another glob that matched.
+  * A subscription is no longer added to the list of another pattern.
+    `seneca.sub('a:2', fn)` after `seneca.sub('a:*', fn)` was called for
+    every message with an `a` property.
+  * The subscriptions that match a message are called pattern by
+    pattern, in a fixed order, and those of one pattern in the order
+    subscribed.
+* A pattern value is a string, a number or a boolean. `seneca.sub` and
+  `seneca.translate` throw a `TypeError` for any other value, which they
+  took as the text it converts to, and `seneca.sub` throws for an empty
+  property name. `seneca.add` throws for a bigint; an object or a
+  function in its pattern is a validation rule, as before. A property
+  set to `null` or `undefined` is left out of the pattern, as before.
+* New option `pattern.order`: property names that decide first, in the
+  order given, between actions whose patterns match a message with the
+  same number of properties. The other names follow in alphabetical
+  order, as before. With `pattern: { order: ['srv'] }`, a message
+  `cmd:list,srv:user` runs the `srv:user` action and not the `cmd:list`
+  action. A pattern with more properties still wins. The same order
+  decides which translation applies to a pattern that is added, and the
+  order in which the subscriptions that match a message are called. With
+  no names, which is the default, nothing changes.
 
 ### Upgrading from 3.x
 
@@ -399,6 +462,38 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
   work, with a deprecation warning. Code that also runs on Seneca 3 can
   read `seneca.fixedmsg ?? seneca.fixedargs`, which does not warn on
   Seneca 4.
+* Pattern matching follows its rules in every case (see
+  docs/reference/patterns.md). Where several actions match a message,
+  the one with the most properties runs; of those, the one with an exact
+  value before one with a glob, the narrower of two globs, and a `*`
+  last. The order in which the actions were added no longer decides. An
+  application that relied on a short pattern hiding a longer one, or on
+  the first of two overlapping globs, runs a different action:
+  `seneca.find(msg).pattern` gives the pattern of the action that a
+  message runs.
+* A message property whose value is an array or another object matches
+  no pattern value. Seneca 3 matched it as the text it converts to. Send
+  the value itself: `{ cmd: 'list' }`, not `{ cmd: ['list'] }`.
+* A query takes exact values and `*`. `seneca.list(query)`,
+  `seneca.wrap(query, wrapper)` and `seneca.findpins(query)` no longer
+  read a glob such as `cmd:get*` as a test of other values, and select
+  nothing for it unless a pattern has that glob itself. Nothing warns
+  about this. Ask for the property with `*` and choose from the result:
+  `seneca.list('role:shop,cmd:*').filter((pat) => pat.cmd.startsWith('get'))`,
+  and wrap each pattern chosen with `seneca.add(pat, wrapper)`.
+* A query with `*` now also selects the patterns whose own value is a
+  glob or a `*`, so `seneca.wrap('role:shop,cmd:*', wrapper)` wraps a
+  transport client that was added with the pin `role:shop,cmd:*`.
+* A pin given to `seneca.client` is a pattern, and its globs match
+  message values as before. A transport plugin that selects the actions
+  of a listener's pin with `seneca.findpins` or `seneca.list`, as the
+  `listen_topics` helper of seneca-transport does for message queue
+  transports, selects by exact values and `*` as above.
+* A subscription with a glob or a `*` in its pattern is now called for
+  every message that matches it, and a subscription is no longer called
+  for the messages of another pattern. `seneca.sub` and
+  `seneca.translate` throw a `TypeError` for a pattern value that is not
+  a string, a number or a boolean.
 
 
 ## 4.0.0-rc5 2025-02-07

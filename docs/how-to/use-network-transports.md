@@ -75,11 +75,10 @@ seneca.add('role:shop,cmd:price', function (msg, reply) {
 })
 ```
 
-Avoid adding a *more specific* local pattern (for example
-`role:shop,cmd:price,item:sample`) under a glob pin: messages with that
-`cmd` are routed into the exact branch, and those for other items then
-match nothing. Use explicit pins per command, or override the same
-pattern as above.
+A *more specific* local pattern (for example
+`role:shop,cmd:price,item:sample`) works under the pin as well: it
+handles the messages that match it, and the others still go to the
+remote service. Its prior is the client action.
 
 To force a single message to stay local, send it with `local$: true`.
 To send messages to the remote side even when a local action exists,

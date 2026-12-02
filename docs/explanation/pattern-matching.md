@@ -51,8 +51,10 @@ Pattern values are compared as strings. `cmd:1` and `{ cmd: 1 }` are the
 same pattern, and a message `{ cmd: '1' }` matches it. Only scalar
 values (strings, numbers, booleans) take part in matching; an object or
 function value in a pattern is a validation rule for the matching
-message, not a match criterion. Glob values (`cmd:*`) match any value,
-with exact values taking precedence.
+message, not a match criterion. A message property with any other
+value, such as an array, matches no pattern value. A pattern value of
+`*` matches any value, and one with `*` or `?` in it is a glob; an exact
+value takes precedence over both.
 
 ## No match
 

@@ -132,10 +132,11 @@ that receive responses separately from requests.
 seneca.wrap(pin, [actdef], wrapper)
 ```
 
-Add `wrapper` as a new action for every existing pattern that matches
-`pin` (a pattern or array of patterns, globs allowed; `''` matches all
-patterns). The wrapper calls `this.prior(msg, reply)` to run the
-original action.
+Add `wrapper` as a new action for every existing pattern that `pin`
+selects (a [query](patterns.md#queries) or an array of them: values are
+asked for exactly, `*` asks for a property with any value, and `''`
+selects all patterns). The wrapper calls `this.prior(msg, reply)` to run
+the original action.
 
 ### `fix`
 
@@ -161,7 +162,9 @@ or only the ones selected by `pick`) with `to`'s properties applied;
 null values are dropped. `pick` is a comma separated string or array of
 property names, where a leading `-` excludes a property, or an object
 of name to boolean. Translations also apply to patterns later passed to
-`add` and `sub` (unless `translate$: false`).
+`add` and `sub` (unless `translate$: false`). The values of `from` are
+strings, numbers or booleans; any other value is refused with a
+`TypeError`.
 
 ### `inward`, `outward`
 
@@ -196,6 +199,13 @@ result (or error). Both can be combined. Subscription functions are
 synchronous and must not throw (`sub_inward_action_failed`,
 `sub_outward_action_failed`). Only the first message of a prior chain
 is published.
+
+The values of `pattern` are strings, numbers or booleans, and may be
+[wildcards](patterns.md#wildcards); any other value is refused with a
+`TypeError`. A message calls every subscription whose pattern it
+matches: pattern by pattern, in an order that does not depend on the
+order of subscribing, and the subscriptions of one pattern in the order
+subscribed.
 
 ### `gate`, `ungate`
 
@@ -390,7 +400,7 @@ See [Plugin definition](plugins.md).
 ```js
 seneca.has(pattern)                 // exact pattern exists
 seneca.find(pattern, { exact: true }) // action definition
-seneca.list(pattern)                // matching patterns
+seneca.list(query)                  // patterns that the query selects
 ```
 
 See [Patterns](patterns.md#inspecting-patterns) and
