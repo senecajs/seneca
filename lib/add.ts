@@ -305,14 +305,13 @@ const task = {
 
     let addroute = true
 
-    var priordef = instance.find(pattern)
-
     // An action that has this very pattern is the prior. With a glob in
     // the pattern, matching it as a message may find another action.
-    if (has_glob(pattern)) {
-      priordef =
-        find_pattern(spec.ctx.private.actrouter, pattern, true) || priordef
-    }
+    var priordef = has_glob(pattern)
+      ? find_pattern(spec.ctx.private.actrouter, pattern, true)
+      : null
+
+    priordef = priordef || instance.find(pattern)
 
     if (priordef && strict_add) {
       // only exact action patterns are overridden

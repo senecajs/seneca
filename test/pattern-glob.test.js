@@ -518,20 +518,59 @@ describe('pattern-glob', function () {
     assert.equal(find_pattern(router, { a: 'y*?' }), undefined)
     assert.equal(router.lists, 2)
 
-    // So it does for data that was added without a note.
+    // Of data that was added without a note, it cannot be told which
+    // pattern it is for. The answer is then null, and is given without a
+    // listing: the caller matches the pattern as a message, as before.
     const other = make_router()
       .add({ a: 'x?' }, 'ONE')
       .add({ a: 'x*' }, 'ANY')
       .add({ a: 1, b: true }, 'AB')
       .add({}, 'ROOT')
 
-    assert.equal(find_pattern(other, { a: 'x*' }), 'ANY')
-    assert.equal(find_pattern(other, { a: 'x?' }), 'ONE')
-    assert.equal(find_pattern(other, { b: 'true', a: '1' }), 'AB')
-    assert.equal(find_pattern(other, {}), 'ROOT')
-    assert.equal(find_pattern(other, { a: 'xy' }), undefined)
+    assert.equal(find_pattern(other, { a: 'x*' }), null)
+    assert.equal(find_pattern(other, { a: 'xy' }), null)
+    assert.equal(find_pattern(other, { b: 'true', a: '1' }), null)
+    assert.equal(find_pattern(other, {}), null)
     assert.equal(find_pattern(other, { z: 1 }), undefined)
-    assert.ok(0 < other.lists)
+    assert.equal(other.lists, 0)
+  })
+
+  it('supplied-router', async () => {
+    // A router that is given with subscriptions in it keeps them, and is
+    // not listed for each subscription that is added.
+    const inward = Seneca.util.Patrun({ gex: true })
+    const seen = []
+
+    inward.add({ topic: '*' }, [() => seen.push('owner-any')])
+    inward.add({ topic: 't7' }, [() => seen.push('owner-t7')])
+
+    const list = inward.list
+    let lists = 0
+    inward.list = function () {
+      lists++
+      return list.apply(this, arguments)
+    }
+
+    const si = make({ ANY: '' }, { internal: { subrouter: { inward } } })
+
+    for (let i = 0; i < 100; i++) {
+      si.sub({ topic: 't' + i }, () => seen.push('t' + i))
+    }
+    si.sub({ other: 1 }, () => seen.push('other'))
+    si.sub({ other: 1 }, () => seen.push('other-again'))
+    await si.ready()
+
+    seen.length = 0
+    await si.post({ topic: 't7', other: 1 })
+
+    assert.ok(seen.includes('owner-t7'))
+    assert.ok(seen.includes('owner-any'))
+    assert.ok(seen.includes('t7'))
+    assert.deepEqual(
+      seen.filter((name) => name.startsWith('other')),
+      ['other', 'other-again'],
+    )
+    assert.equal(lists, 0)
   })
 
   it('shared-router', async () => {

@@ -71,6 +71,12 @@ function api_sub(this: any) {
   routers.forEach((router) => {
     // The subscriptions of this very pattern; the list is made if needed.
     let sub_actions = find_pattern(router, sub_pattern)
+
+    // Where that cannot be told, the pattern is matched as a message.
+    if (null === sub_actions) {
+      sub_actions = router.find(sub_pattern, true)
+    }
+
     if (!sub_actions) {
       router.add(sub_pattern, (sub_actions = []))
       hold_pattern(sub_pattern, sub_actions)
