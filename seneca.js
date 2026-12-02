@@ -168,6 +168,14 @@ const option_defaults = {
         // Exports must exist
         exports: false,
     },
+    // Pattern matching.
+    pattern: {
+        // Property names that decide first, in this order, between patterns
+        // that match a message with as many properties. The other names
+        // follow in alphabetical order, which is the order of them all when
+        // none is named. Read once, when the instance is made.
+        order: [String],
+    },
     // Keep a transient time-ordered history of actions submitted
     history: {
         // History log is active.
@@ -496,6 +504,30 @@ Seneca.util = seneca_util;
 Seneca.valid = shape_1.Shape;
 // Internals for Seneca's own tests; not part of the public API.
 Seneca.test$ = { intern: intern };
+// The property names that the action router compares first: option
+// pattern.order. Each is named once, and none is the empty string, which
+// is not a property name. A mistake here would be hard to see later, as a
+// message would only go to another action than was meant.
+function pattern_order(order) {
+    const names = [];
+    for (const name of order || []) {
+        if ('' === name) {
+            throw error('invalid_options', {
+                message: 'pattern.order must not name the empty string,' +
+                    ' which is not a property name',
+            });
+        }
+        if (names.includes(name)) {
+            throw error('invalid_options', {
+                message: 'pattern.order names the property ' +
+                    JSON.stringify(name) +
+                    ' twice',
+            });
+        }
+        names.push(name);
+    }
+    return names;
+}
 // Create a new Seneca instance.
 function make_seneca(initial_opts) {
     // Create a private context.
@@ -518,7 +550,9 @@ function make_seneca(initial_opts) {
         err: start_opts.internal.print.err || print_1.Print.internal_err,
     };
     // These need to come from options as required during construction.
-    private$.actrouter = start_opts.internal.actrouter || (0, patrun_1.Patrun)({ gex: true });
+    private$.actrouter =
+        start_opts.internal.actrouter ||
+            (0, patrun_1.Patrun)({ gex: true, order: pattern_order(start_opts.pattern.order) });
     private$.translationrouter =
         start_opts.internal.translationrouter || (0, patrun_1.Patrun)({ gex: true });
     const soi_subrouter = start_opts.internal.subrouter || {};

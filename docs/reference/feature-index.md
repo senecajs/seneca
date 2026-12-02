@@ -67,7 +67,7 @@ Options are listed under their top level key in the
 | Options files (`seneca.options.js`, `from`) | [Command line and environment: options files](command-line-and-environment.md#options-files) | [Configure options](../how-to/configure-options.md) |
 | `order` pipelines (`add`, `inward`, `outward`, `plugin`), `order.*.debug` | [Options: order](options.md#order) | [Message lifecycle](../explanation/message-lifecycle.md) |
 | Parents and traces (`meta.parents`, `meta.trace`) | [Message directives: the meta data object](message-directives.md#the-meta-data-object) | [Debug and inspect](../how-to/debug-and-inspect.md) |
-| Pattern matching, specificity, wildcards | [Patterns](patterns.md) | [Pattern matching](../explanation/pattern-matching.md) |
+| Pattern matching, specificity, wildcards, `pattern.order` | [Patterns](patterns.md), [Options: pattern](options.md#pattern) | [Pattern matching](../explanation/pattern-matching.md) |
 | `ping` | [API: status, stats, ping](api.md#status-stats-ping) | [Run in production](../how-to/run-in-production.md) |
 | Pins | [Patterns: pins](patterns.md#pins), [Transport](transport.md) | [Use network transports](../how-to/use-network-transports.md) |
 | Plugin definition (function, object, name, tag, `define`, `defaults`, `errors`, `preload`) | [Plugins](plugins.md) | [Writing a plugin](../tutorials/writing-a-plugin.md) |

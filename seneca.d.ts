@@ -246,6 +246,11 @@ declare namespace Seneca {
             maxloop?: number;
             exports?: boolean;
         };
+        /** Pattern matching. See docs/reference/options.md#pattern. */
+        pattern?: {
+            /** Property names that decide first between equally specific patterns. */
+            order?: string[];
+        };
         history?: {
             active?: boolean;
             prune?: boolean;

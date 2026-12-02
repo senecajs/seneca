@@ -1,4 +1,14 @@
 
+## Unreleased
+
+* New option `pattern.order`: property names that decide first, in the
+  order given, between actions whose patterns match a message with the
+  same number of properties. The other names follow in alphabetical
+  order, as before. With `pattern: { order: ['srv'] }`, a message
+  `cmd:list,srv:user` runs the `srv:user` action and not the `cmd:list`
+  action. A pattern with more properties still wins. With no names, which
+  is the default, nothing changes. Needs patrun 8.
+
 ## 4.0.0 2026-10-21
 
 First stable release of Seneca 4. See "Upgrading from 3.x" below.

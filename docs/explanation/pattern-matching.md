@@ -38,6 +38,11 @@ patterns have the same number of properties, the tie is resolved
 deterministically by property name order (see the reference), but code
 that relies on this is usually better expressed with an extra property.
 
+Where one property does matter more than its place in the alphabet says,
+such as the name of the service that a message is for, the option
+`pattern.order` names it, and it then decides such ties first. The count
+of properties still comes before it.
+
 ## Values are strings
 
 Pattern values are compared as strings. `cmd:1` and `{ cmd: 1 }` are the
