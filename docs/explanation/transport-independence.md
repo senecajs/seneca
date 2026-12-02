@@ -18,10 +18,9 @@ Because clients are actions, the usual rules apply:
 * A local action added after the client for a pattern the pin covers
   becomes the current handler; the client becomes its prior, so local
   cases can be handled and the rest passed on with `this.prior`.
-* A more specific local pattern with an exact value that the pin
-  matches by glob captures all messages with that value (see
-  [Wildcards](../reference/patterns.md#wildcards)); prefer overriding
-  the same pattern or explicit pins.
+* A more specific local pattern handles the messages that match it,
+  and the client still handles the others that its pin covers (see
+  [Wildcards](../reference/patterns.md#wildcards)).
 * The `local$` directive forces a message to stay local; a client
   action passes such messages to its prior.
 * `override: true` wraps existing local actions so that the remote side

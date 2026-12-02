@@ -47,7 +47,9 @@ Matching is performed by [patrun](https://github.com/rjrodger/patrun):
 
 1. A pattern matches a message when every property of the pattern is
    present in the message with the same (string) value. Extra message
-   properties are ignored.
+   properties are ignored. Only a message property whose value is a
+   string, a number or a boolean is compared: an array or another
+   object matches no pattern value.
 2. Among matching patterns, the one with the most properties wins.
 3. Among matching patterns with the same number of properties, patrun
    walks property names in alphabetical order, so the pattern that fixes
@@ -59,9 +61,14 @@ Matching is performed by [patrun](https://github.com/rjrodger/patrun):
    runs the `srv:user` action. It changes this rule only, and changes
    it alike for translations and subscriptions, which are matched by
    the same rules.
-4. If nothing matches, the catch-all action runs if there is one;
+4. Among matching patterns with the same property names, an exact
+   value comes before a wildcard (see [Wildcards](#wildcards)).
+5. If nothing matches, the catch-all action runs if there is one;
    otherwise the message fails with `act_not_found` (or gets a `default$`
    result, or `{}` when `strict.find` is false).
+
+These rules give one action for a message, whatever the order in which
+the actions were added.
 
 A new action for a pattern that already exists does not replace the
 existing one: it becomes the current action and the existing one becomes
@@ -71,29 +78,58 @@ Which existing action becomes the prior is controlled by `strict.add`.
 
 ### Wildcards
 
-Pattern values may contain the glob characters `*` (any characters) and
-`?` (one character). A pattern with a glob value matches messages whose
-value fits the glob. Exact values are preferred over globs: with actions
-`x:1` and `x:*`, a message `x:1` runs the first and `x:2` the second.
+A pattern value of `*` matches any value: the message only has to have
+the property. Other pattern values may contain the glob characters `*`
+(any characters) and `?` (one character), and match the message values
+that fit the glob. In a glob, `**` is a star itself and `*?` a question
+mark itself.
 
-A glob pattern and an exact pattern for the same property form two
-branches. A message whose value equals an exact pattern value is routed
-into that branch; if the rest of the message does not match any pattern
-there, the glob pattern is not tried, and the message is unmatched. For
-example, with actions `role:shop,cmd:*` and
-`role:shop,cmd:price,item:sample`, a message `role:shop,cmd:price,item:apple`
-fails with `act_not_found`.
+A wildcard counts as a property like any other, so the pattern with the
+most properties still wins. Matching patterns with the same property
+names are told apart at the first property, in the order of rule 3,
+where their values differ: an exact value comes before a glob, and a
+glob before `*`. Of two globs the narrower comes first, the one that
+matches only values that the other matches too: `cmd:li*` before
+`cmd:l*`. Where neither of two globs is the narrower, their order is
+still fixed, by the tests in
+[patrun's README](https://github.com/rjrodger/patrun#match-values-with-glob-expressions).
+With actions `x:1`, `x:1*` and `x:*`, a message `x:1` runs the first,
+`x:12` the second and `x:2` the third.
 
-Globs are also used in queries: `seneca.list('role:shop,cmd:*')`,
-`seneca.wrap('role:shop,cmd:*', wrapper)` and transport pins such as
-`pin: 'role:shop,cmd:*'`. In `wrap`, `d:*` means "the pattern has a `d`
-property with any value".
+An action for an exact value does not hide a wildcard from the messages
+that it does not match itself. With actions `role:shop,cmd:*` and
+`role:shop,cmd:price,item:sample`, a message
+`role:shop,cmd:price,item:apple` runs the `cmd:*` action.
+
+### Queries
+
+`seneca.list(query)`, `seneca.wrap(query, wrapper)` and the deprecated
+`seneca.findpins(query)` select the patterns of existing actions. A
+query is not matched as a message is. It selects the patterns that have
+every property of the query, where a value is asked for exactly, and
+`*` asks for the property with any value:
+`seneca.list('role:shop,cmd:*')` lists the patterns with `role:shop` and
+a `cmd` property, those whose own `cmd` value is a glob or `*` among
+them.
+
+A glob in a query is not a test of other values:
+`seneca.list('role:shop,cmd:get*')` lists a pattern that has the glob
+`get*` itself, and not `role:shop,cmd:getall`. To select by a test of
+your own, filter the list:
+
+```js
+seneca.list('role:shop,cmd:*').filter((pat) => pat.cmd.startsWith('get'))
+```
 
 ## Pins
 
 A *pin* is a pattern used to select a set of actions, typically for
 transports: `pin: 'role:shop,cmd:*'`. Several pins are given as an
-array: `pin: ['role:shop', 'role:cart']`. The utility
+array: `pin: ['role:shop', 'role:cart']`. A client pin becomes the
+pattern of the client's action, so its wildcards match message values
+as above. Where a pin selects existing actions, as in `seneca.wrap`, and
+in transport plugins that look up the actions of a listener's pin with
+`seneca.findpins`, it is a [query](#queries). The utility
 `seneca.util.pins(pin)` also accepts one string with patterns separated
 by `;` and returns the array of pattern objects, but `seneca.client()`
 does not split such strings. `seneca.util.pincanon(pin)` returns the
@@ -129,5 +165,6 @@ documentation tools) but is not enforced.
 * `seneca.find(pattern, { exact: true })`: the action definition for the
   pattern; without `exact`, the definition that would handle a message
   with these properties.
-* `seneca.list(pattern)`: the patterns of all actions that match the
-  query pattern (globs allowed); `seneca.list()` lists all patterns.
+* `seneca.list(query)`: the patterns of all actions that the
+  [query](#queries) selects; `seneca.list()` lists all patterns. The
+  order of the list does not depend on the order of adding.
