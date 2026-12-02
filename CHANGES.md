@@ -296,7 +296,10 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
   of `cmd:a*` got the `cmd:a?` action as its prior.
   `seneca.find(pattern, { exact: true })` and `seneca.has(pattern)` find
   a pattern with a glob in the same way, and so does the `info` function
-  of the `transport/utils` export.
+  of the `transport/utils` export. With `strict.add`, an action is a
+  prior only when it has the very pattern that is added: a property that
+  is set to `undefined` is not part of a pattern, and a property name
+  with a `$` inside it is.
 * A subscription is called for the messages that its own pattern
   matches:
   * A subscription whose pattern has a glob or a `*` is called for every
