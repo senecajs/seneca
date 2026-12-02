@@ -197,6 +197,77 @@ function pincanon(inpin: any) {
 }
 
 
+// A pattern value with one of these characters is a glob, or is the `*`
+// that takes any value.
+const GLOB = /[*?]/
+
+
+// True if a pattern has a glob, or the `*`, among its values.
+function has_glob(patobj: any): boolean {
+  for (const key of Object.keys(patobj || {})) {
+    const val = patobj[key]
+    if ('string' === typeof val && GLOB.test(val)) {
+      return true
+    }
+  }
+
+  return false
+}
+
+
+// The data that a router holds for the pattern with exactly these
+// properties, or undefined when it does not hold that pattern.
+//
+// A router's `find` takes a message, and a pattern is not always found
+// by matching it as one. The glob of a pattern is then text like any
+// other, which a different glob may match, and a pattern that the router
+// does not hold may be matched by a glob, or a `*`, of one that it does.
+//
+// With `rules`, the object and function values of `patobj` are the
+// validation rules of an action pattern, and are passed over. Without,
+// no pattern has such a value, so none is found.
+function find_pattern(router: any, patobj: any, rules?: boolean): any {
+  const pairs: any = {}
+
+  for (const key of Object.keys(patobj || {})) {
+    const val = patobj[key]
+    const kind = typeof val
+
+    // A property that is not set is not part of a pattern.
+    if (null == val) {
+      continue
+    }
+
+    // Strings, numbers and booleans are pattern values.
+    if ('string' === kind || 'number' === kind || 'boolean' === kind) {
+      pairs[key] = val
+    }
+    else if (!(rules && ('object' === kind || 'function' === kind))) {
+      return undefined
+    }
+  }
+
+  const keys = Object.keys(pairs)
+
+  // The patterns with these property names and no others. A `*` asks for
+  // any value, so the values are compared as well.
+  const entries = router.list(pairs, true)
+
+  for (let eI = 0; eI < entries.length; eI++) {
+    const match = entries[eI].match
+
+    if (
+      Object.keys(match).length === keys.length &&
+      keys.every((key) => String(pairs[key]) === String(match[key]))
+    ) {
+      return entries[eI].data
+    }
+  }
+
+  return undefined
+}
+
+
 function noop() { }
 
 
@@ -895,6 +966,8 @@ export {
   parse_jsonic,
   pattern,
   pincanon,
+  has_glob,
+  find_pattern,
   noop,
   clean,
   deep,

@@ -8,6 +8,7 @@ import {
   pattern as common_pattern,
   parse_jsonic,
   message_props_shape,
+  find_pattern,
 } from './common'
 
 
@@ -67,8 +68,8 @@ function api_sub(this: any) {
   ].filter((r) => r)
 
   routers.forEach((router) => {
-    // Exact match, create if needed
-    let sub_actions = router.find(sub_pattern, true)
+    // The subscriptions of this very pattern; the list is made if needed.
+    let sub_actions = find_pattern(router, sub_pattern)
     if (!sub_actions) {
       router.add(sub_pattern, (sub_actions = []))
       sub_actions.pattern = common_pattern(sub_pattern)

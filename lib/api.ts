@@ -17,6 +17,8 @@ import {
   jsonic_stringify,
   parse_jsonic,
   message_props_shape,
+  has_glob,
+  find_pattern,
 } from './common'
 
 import { make_redactor, redact_with } from './redact'
@@ -610,10 +612,17 @@ function find(this: any, pattern: any, flags: any) {
   pat = seneca.util.clean(pat)
   pat = pat || {}
 
-  let actdef = seneca.private$.actrouter.find(pat, flags && flags.exact)
+  const actrouter = seneca.private$.actrouter
+  const exact = flags && flags.exact
+
+  // Asked for exactly, a pattern that has a glob is looked up as a
+  // pattern: matched as a message, it may find the action of another.
+  let actdef =
+    (exact && has_glob(pat) ? find_pattern(actrouter, pat, true) : null) ||
+    actrouter.find(pat, exact)
 
   if (!actdef) {
-    actdef = seneca.private$.actrouter.find({})
+    actdef = actrouter.find({})
   }
 
   return actdef
