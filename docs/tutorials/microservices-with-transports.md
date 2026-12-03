@@ -89,7 +89,8 @@ is what you want for a service), then the ready message. The `tag`
 option labels the instance in logs.
 
 The pin `role:shop,cmd:*` says which messages this listener accepts:
-any `role:shop` message with any `cmd`. The `*` matches any value.
+any `role:shop` message with any `cmd`. The `*` matches any string,
+number or boolean.
 
 ## 4. The client
 

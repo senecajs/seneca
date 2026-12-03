@@ -78,11 +78,13 @@ Which existing action becomes the prior is controlled by `strict.add`.
 
 ### Wildcards
 
-A pattern value of `*` matches any value: the message only has to have
-the property. Other pattern values may contain the glob characters `*`
-(any characters) and `?` (one character), and match the message values
-that fit the glob. In a glob, `**` is a star itself and `*?` a question
-mark itself.
+A pattern value of `*` matches any string, number or boolean: the
+message only has to have the property with such a value. Like any other
+pattern value, it does not match an array or another object (rule 1 of
+[Matching](#matching)). Other pattern values may contain the glob
+characters `*` (any characters) and `?` (one character), and match the
+message values that fit the glob. In a glob, `**` is a star itself and
+`*?` a question mark itself.
 
 A wildcard counts as a property like any other, so the pattern with the
 most properties still wins. Matching patterns with the same property
