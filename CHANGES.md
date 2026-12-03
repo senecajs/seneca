@@ -482,6 +482,10 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
 * A message property whose value is an array or another object matches
   no pattern value. Seneca 3 matched it as the text it converts to. Send
   the value itself: `{ cmd: 'list' }`, not `{ cmd: ['list'] }`.
+  This holds for `*` too: `role:web,routes:*` no longer matches a
+  message whose `routes` is an object. Add the action for the pattern
+  without that property and check the property in the action, as
+  seneca-web 3.0.0 does for `role:web`.
 * A query takes exact values and `*`. `seneca.list(query)`,
   `seneca.wrap(query, wrapper)` and `seneca.findpins(query)` no longer
   read a glob such as `cmd:get*` as a test of other values, and select
