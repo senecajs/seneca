@@ -9,7 +9,7 @@ const util_1 = __importDefault(require("util"));
 // External modules.
 const eraro_1 = __importDefault(require("eraro"));
 const gate_executor_1 = __importDefault(require("gate-executor"));
-const jsonic_1 = __importDefault(require("jsonic"));
+const jsonic_1 = require("@tabnas/jsonic");
 const nid_1 = __importDefault(require("nid"));
 const ordu_1 = require("ordu");
 const patrun_1 = require("patrun");
@@ -331,7 +331,7 @@ const REMOVED_LEGACY_FLAGS = [
 // Utility functions exposed by Seneca via `seneca.util`.
 const seneca_util = {
     Eraro: eraro_1.default,
-    Jsonic: jsonic_1.default,
+    Jsonic: jsonic_1.Jsonic,
     Nid: nid_1.default,
     Patrun: patrun_1.Patrun,
     Gex: patrun_1.Gex,

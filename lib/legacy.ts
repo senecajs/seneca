@@ -4,7 +4,7 @@
 import Util from 'util'
 
 import Eraro from 'eraro'
-import Jsonic from 'jsonic'
+import { Jsonic } from '@tabnas/jsonic'
 import { MakeArgu, Rest, Any } from 'shape'
 
 import Common = require('./common')

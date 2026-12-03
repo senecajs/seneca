@@ -15,7 +15,7 @@
 
 import { EventEmitter } from 'events'
 
-import Jsonic from 'jsonic'
+import { Jsonic } from '@tabnas/jsonic'
 
 // A key name is split into lowercase words at "-", "_", ".", spaces,
 // digits and camelCase boundaries: apiKey, api_key and API-KEY are all

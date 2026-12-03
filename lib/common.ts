@@ -6,7 +6,7 @@ import Util from 'util'
 
 import Eraro from 'eraro'
 import Stringify from 'fast-safe-stringify'
-import Jsonic from 'jsonic'
+import { Jsonic } from '@tabnas/jsonic'
 import Nid from 'nid'
 import { Check, Fault } from 'shape'
 

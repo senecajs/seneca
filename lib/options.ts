@@ -5,7 +5,7 @@ import Fs from 'fs'
 import Path from 'path'
 
 import Eraro from 'eraro'
-import Jsonic from 'jsonic'
+import { Jsonic } from '@tabnas/jsonic'
 import { Shape } from 'shape'
 
 import { deep } from './common'

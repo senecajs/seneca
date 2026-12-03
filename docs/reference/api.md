@@ -8,7 +8,7 @@ methods that look something up return the value found. Each entry
 below states what it returns when it is not the instance.
 
 Patterns and messages may be given as objects or as
-[Jsonic](https://github.com/jsonicjs/jsonic) strings, optionally followed
+[Jsonic](https://github.com/tabnas/jsonic) strings, optionally followed
 by an object whose properties are merged in; see [Patterns](patterns.md).
 
 Contents: [Actions and messages](#actions-and-messages) ·

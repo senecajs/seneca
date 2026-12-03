@@ -87,7 +87,7 @@ or the error if there is one.)
 ## 4. Strings and objects
 
 Patterns and messages can be written as strings, objects, or both. The
-string form uses [Jsonic](https://github.com/jsonicjs/jsonic), a relaxed
+string form uses [Jsonic](https://github.com/tabnas/jsonic), a relaxed
 JSON without braces or quotes:
 
 ```js
