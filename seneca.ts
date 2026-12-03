@@ -12,7 +12,7 @@ import Util from 'util'
 // External modules.
 import Eraro from 'eraro'
 import GateExecutor from 'gate-executor'
-import Jsonic from 'jsonic'
+import { Jsonic } from '@tabnas/jsonic'
 import Nid from 'nid'
 import { Ordu } from 'ordu'
 import { Patrun, Gex } from 'patrun'

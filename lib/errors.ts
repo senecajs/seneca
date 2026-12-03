@@ -150,7 +150,7 @@ const messages = {
     "The plugin tag string, if defined, must be alphanumeric (matching /^[a-zA-Z0-9_]+$/), and cannot be longer than 1024 characters. Name was '<%=name.substring(0,1032)%>', and tag was '<%=tag.substring(0,1032)%>'.",
 
   bad_jsonic:
-    'Data string provided in Jsonic format (https://github.com/rjrodger/jsonic) has a syntax error: <%=syntax%> (line:<%=line%>, col:<%=col%>); original: <%=argstr%>',
+    'Data string provided in Jsonic format (https://github.com/tabnas/jsonic) has a syntax error: <%=syntax%> (line:<%=line%>, col:<%=col%>); original: <%=argstr%>',
 
   no_error_code:
     'The Seneca.error or Seneca.fail method was called without an error code string as first argument.',

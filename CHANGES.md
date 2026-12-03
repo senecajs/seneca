@@ -326,6 +326,14 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
   decides which translation applies to a pattern that is added, and the
   order in which the subscriptions that match a message are called. With
   no names, which is the default, nothing changes.
+* Strings in Jsonic syntax, such as the patterns and messages given to
+  `seneca.add` and `seneca.act`, and options given as a string, are read
+  by [@tabnas/jsonic](https://github.com/tabnas/jsonic) 0.7, the successor
+  of jsonic 2, which `seneca.util.Jsonic` now is. A value that names a
+  member of `Object.prototype`, such as `cmd:toString`, is read as its
+  text. jsonic 2 read it as `null`, which left that property out of the
+  pattern, so the action was added for a pattern with one property fewer.
+  Other strings read as before.
 
 ### Upgrading from 3.x
 

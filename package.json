@@ -87,10 +87,12 @@
     "reset": "npm run clean && npm i && npm run build && npm test"
   },
   "dependencies": {
+    "@tabnas/json": "^0.5.20",
+    "@tabnas/jsonic": "^0.7.12",
+    "@tabnas/parser": "^0.12.21",
     "eraro": "^3.1.0",
     "fast-safe-stringify": "^2.1.1",
     "gate-executor": "^3.1.1",
-    "jsonic": "^2.16.0",
     "lodash.defaultsdeep": "^4.6.1",
     "minimist": "^1.2.8",
     "nid": "^2.0.1",

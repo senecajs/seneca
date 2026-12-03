@@ -12,7 +12,7 @@ and `false` are converted to booleans.
 
 | Argument | Effect |
 | -------- | ------ |
-| `--seneca.options=<jsonic>` | Options in [Jsonic](https://github.com/jsonicjs/jsonic) syntax, for example `--seneca.options=timeout:5000,tag:web`. |
+| `--seneca.options=<jsonic>` | Options in [Jsonic](https://github.com/tabnas/jsonic) syntax, for example `--seneca.options=timeout:5000,tag:web`. |
 | `--seneca.options.<key>=<value>` | Set a single option, for example `--seneca.options.timeout=5000`. |
 | `--seneca.options.from=<path>` | Load an options file (`.js` or `.json`); other `--seneca.options.*` values override its contents. |
 | `--seneca.options=print` | Print the resolved options at startup (sets `debug.print.options`). |

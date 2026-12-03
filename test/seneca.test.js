@@ -143,7 +143,7 @@ describe('seneca', function () {
   })
 
   it('idgen-never-starts-with-digit', function (t, done) {
-    var Jsonic = require('jsonic')
+    var Jsonic = Seneca.util.Jsonic
     var si = Seneca(testopts).test()
 
     // Ids get embedded directly (unquoted) into jsonic pattern
@@ -773,6 +773,52 @@ describe('seneca', function () {
         )
       })
     })
+  })
+
+  it('string-pattern-values-are-text', async function () {
+    // A value in a pattern or message string is text, also where it names
+    // a member of Object.prototype, such as toString.
+    const names = [
+      'constructor',
+      'toString',
+      'valueOf',
+      'hasOwnProperty',
+      '__proto__',
+    ]
+
+    // Jsonic gives objects with no prototype, so their own pairs are
+    // compared.
+    for (const name of names) {
+      assert.deepEqual(
+        { ...Seneca.util.Jsonic('role:user,cmd:' + name) },
+        {
+          role: 'user',
+          cmd: name,
+        },
+      )
+    }
+
+    const si = Seneca(testopts).test()
+
+    for (const name of names) {
+      si.add('role:user,cmd:' + name, function (msg, reply) {
+        reply({ cmd: name })
+      })
+    }
+
+    for (const name of names) {
+      assert.deepEqual(await si.post('role:user,cmd:' + name), { cmd: name })
+      assert.equal(si.has('role:user,cmd:' + name), true)
+    }
+
+    // Each action has its own cmd, so it answers no other.
+    assert.equal(si.has('role:user,cmd:save'), false)
+    assert.equal(si.list('role:user').length, names.length)
+    await assert.rejects(si.post('role:user,cmd:save'), {
+      code: 'act_not_found',
+    })
+
+    await si.close()
   })
 
   it('fix-basic', function (t, done) {

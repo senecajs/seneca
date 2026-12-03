@@ -6,7 +6,7 @@ matches most specifically.
 
 ## Writing patterns
 
-Patterns are given as objects or as [Jsonic](https://github.com/jsonicjs/jsonic)
+Patterns are given as objects or as [Jsonic](https://github.com/tabnas/jsonic)
 strings. Jsonic is a relaxed JSON: no outer braces, unquoted keys and
 simple values, `,` between pairs.
 
