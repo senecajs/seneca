@@ -1722,4 +1722,22 @@ describe('plugin', function () {
       fin()
     })
   })
+
+  it('plugin-options-seneca-instance', function (t, fin) {
+    let seen = null
+    function my_plugin(opts) {
+      seen = opts.seneca
+    }
+
+    const lambda = Seneca({ legacy: false }).test(fin)
+    const tau = Seneca({ legacy: false }).test(fin)
+
+    tau.use(my_plugin, { seneca: lambda })
+
+    tau.ready(function () {
+      assert.equal(seen, lambda)
+      assert.equal(tau.options().plugin.my_plugin.seneca, lambda)
+      fin()
+    })
+  })
 })

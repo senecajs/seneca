@@ -892,7 +892,7 @@ function make_intern() {
       },
 
       seneca_options: (tr: any, ctx: any, data: any): any => {
-        Nua(data.plugin, tr.out.plugin, { preserve: true })
+        Object.assign(data.plugin, tr.out.plugin)
 
         let plugin_fullname: string = data.plugin.fullname
         let plugin_options = data.plugin.options
