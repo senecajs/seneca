@@ -56,6 +56,10 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
   define or initialize no longer leaves its gated define action in flight
   until the action timeout, so later plugins can load and the process is
   not held open.
+* Plugin options may contain a Seneca instance, or an object that refers
+  to itself (#889). They stopped the plugin load with `Maximum call stack
+  size exceeded`. An instance is passed to the plugin as it is, and nothing
+  is merged into it.
 * A plugin that fails to load is reported once, with its name, and the
   process exits promptly with code 1:
   * An exception thrown by a plugin's `preload` function is the fatal
@@ -174,7 +178,8 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
   them are type-checked, and `npm test` compiles example consumer code
   against the declarations (`test/types`). `lodash.flatten` and
   `lodash.uniq` are replaced by `Array.prototype.flat` and `Set`, and
-  `nua`, which was used without being declared, is a dependency.
+  `nua`, which was used without being declared, by a function of
+  Seneca's own (`lib/merge.ts`).
 * Secrets in messages and plugin options no longer reach error text or
   logs (#954, #955):
   * Error messages never contain message or plugin option values. A

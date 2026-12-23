@@ -10,13 +10,13 @@ const UNNAMED_PREFIX = 'seneca-'
 const LOOKUP_PREFIX = '@seneca/'
 
 import Eraro from 'eraro'
-import Nua from 'nua'
 import { Ordu, TaskSpec } from 'ordu'
 import { Shape } from 'shape'
 import type { ErrDesc } from 'shape'
 
 import Common = require('./common')
 import { Deprecate } from './deprecate'
+import { merge_in_place } from './merge'
 import { Print } from './print'
 import { describe_shape_errors, redact_with } from './redact'
 
@@ -875,7 +875,7 @@ function make_intern() {
 
     op: {
       seneca_plugin: (tr: any, ctx: any, data: any): any => {
-        Nua(data, tr.out.merge, { preserve: true })
+        merge_in_place(data, tr.out.merge)
         ctx.seneca.private$.plugins[data.plugin.fullname] = tr.out.plugin
         return { stop: false }
       },
@@ -892,7 +892,7 @@ function make_intern() {
       },
 
       seneca_options: (tr: any, ctx: any, data: any): any => {
-        Nua(data.plugin, tr.out.plugin, { preserve: true })
+        merge_in_place(data.plugin, tr.out.plugin)
 
         let plugin_fullname: string = data.plugin.fullname
         let plugin_options = data.plugin.options
@@ -906,7 +906,7 @@ function make_intern() {
       },
 
       seneca_complete: (tr: any, _ctx: any, data: any): any => {
-        Nua(data.plugin, tr.out.plugin, { preserve: true })
+        merge_in_place(data.plugin, tr.out.plugin)
 
         if (data.prepare.err) {
           let err = data.delegate.error(data.prepare.err, data.plugin.err_code, data.plugin)
