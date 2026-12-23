@@ -97,7 +97,6 @@
     "lodash.defaultsdeep": "^4.6.1",
     "minimist": "^1.2.8",
     "nid": "^2.0.1",
-    "nua": "^2.3.1",
     "ordu": "^2.2.0",
     "patrun": "^11.0.0",
     "rolling-stats": "^0.2.1",

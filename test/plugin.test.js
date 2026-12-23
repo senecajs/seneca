@@ -1633,6 +1633,115 @@ describe('plugin', function () {
     }
   })
 
+  it('plugin-options-seneca-instance', function (t, fin) {
+    let seen = null
+    function my_plugin(opts) {
+      seen = opts.seneca
+    }
+
+    const lambda = Seneca({ legacy: false }).test(fin)
+    const tau = Seneca({ legacy: false }).test(fin)
+
+    tau.use(my_plugin, { seneca: lambda })
+
+    tau.ready(function () {
+      assert.equal(seen, lambda)
+      assert.equal(tau.options().plugin.my_plugin.seneca, lambda)
+      fin()
+    })
+  })
+
+  it('plugin-options-cycles', async function () {
+    const other = Seneca({ legacy: false }).test().quiet()
+    const self = { x: 1 }
+    self.self = self
+    const a = { x: 1 }
+    a.b = { a }
+    const list = [1]
+    list.push(list)
+    class Client {
+      constructor() {
+        this.me = this
+      }
+    }
+
+    const si = Seneca({ legacy: false }).test().quiet()
+    const all = {
+      self,
+      a,
+      list,
+      client: new Client(),
+      deep: { in: [{ seneca: other }] },
+      own: si,
+    }
+
+    for (const name of Object.keys(all)) {
+      const opts = { [name]: all[name], y: { z: 1 } }
+      let seen = null
+      si.use({
+        name: 'cycle_' + name,
+        define: function (opts) {
+          seen = opts
+        },
+      }, opts)
+      await si.ready()
+
+      assert.equal(seen[name], all[name], name)
+      assert.deepEqual(seen.y, { z: 1 })
+    }
+
+    // Nothing was merged into the other instance.
+    assert.equal(all.deep.in[0].seneca, other)
+    await other.ready()
+    assert.ok(other.has('sys:seneca,cmd:ping'))
+  })
+
+  it('merge-in-place', function () {
+    const { merge_in_place } = require('../lib/merge')
+    const merge = (base, src) => (merge_in_place(base, src), base)
+
+    // Objects inside are merged, and stay the same objects.
+    const a = { b: 1, c: { d: 1 } }
+    const base = { a, k: 1 }
+    merge(base, { a: { b: 2, c: { e: 2 } }, n: null, u: undefined })
+    assert.equal(base.a, a)
+    assert.deepEqual(base, {
+      a: { b: 2, c: { d: 1, e: 2 } },
+      k: 1,
+      n: null,
+      u: undefined,
+    })
+
+    assert.deepEqual(merge({ a: 1 }, { a: undefined }), { a: 1 })
+    assert.deepEqual(merge({ a: { x: 1 } }, { a: 2 }), { a: 2 })
+    assert.deepEqual(merge({ a: [1, 2, 3] }, { a: [4] }), { a: [4] })
+    assert.deepEqual(merge({ a: [{ x: 1 }] }, { a: [{ y: 1 }, 2] }), {
+      a: [{ x: 1, y: 1 }, 2],
+    })
+
+    // Two cycles of the same form end.
+    const b0 = { x: 1 }
+    b0.b0 = b0
+    const s0 = { y: 1 }
+    s0.b0 = s0
+    merge(b0, s0)
+    assert.equal(b0.b0, b0)
+    assert.equal(b0.y, 1)
+
+    // An instance is taken as it is.
+    const i0 = { isSeneca: true, x: { p: 1 } }
+    const i1 = { isSeneca: true, x: { q: 1 } }
+    assert.equal(merge({ i: i0 }, { i: i1 }).i, i1)
+    assert.equal(merge({ i: { x: 1 } }, { i: i1 }).i, i1)
+    assert.deepEqual(i0, { isSeneca: true, x: { p: 1 } })
+    assert.deepEqual(i1, { isSeneca: true, x: { q: 1 } })
+
+    for (const [base, src] of [[null, {}], [{}, null], [1, {}], [{}, 'a']]) {
+      merge(base, src)
+      assert.ok(null == base || 0 === Object.keys(base).length)
+    }
+  })
+
   it('plugin-options-no-defaults', function (t, fin) {
     const tmp = {}
     const p0 = (opts) => {
