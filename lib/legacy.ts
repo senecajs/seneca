@@ -9,6 +9,7 @@ import { MakeArgu, Rest, Any } from 'shape'
 
 import Common = require('./common')
 import { messages } from './errors'
+import { list_patterns } from './router'
 
 
 const Argu = MakeArgu('seneca')
@@ -174,7 +175,7 @@ function findpins(this: any) {
   patterns.forEach(function(pattern: any) {
     pattern = 'string' === typeof pattern ? Jsonic(pattern) : pattern
     pins = pins.concat(
-      Common.list_patterns(self.private$.actrouter, 'findpins', pattern)
+      list_patterns(self, 'findpins', pattern)
     )
   })
 

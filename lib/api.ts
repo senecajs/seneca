@@ -17,10 +17,9 @@ import {
   jsonic_stringify,
   parse_jsonic,
   message_props_shape,
-  check_pattern_values,
-  list_patterns,
-  get_pattern,
 } from './common'
+
+import { check_pattern_values, list_patterns, get_pattern } from './router'
 
 import { make_redactor, redact_with } from './redact'
 
@@ -492,7 +491,7 @@ function translate(
   const from = 'string' === typeof from_in ? this.util.Jsonic(from_in) : from_in
   const to = 'string' === typeof to_in ? this.util.Jsonic(to_in) : to_in
 
-  check_pattern_values('translate', clean(from))
+  check_pattern_values(this, 'translate', clean(from))
 
   let pick: any = {}
 
@@ -640,7 +639,7 @@ function has(this: any, pattern: any) {
 // List all actions that match the pattern.
 function list(this: any, pattern: any) {
   return list_patterns(
-    this.private$.actrouter,
+    this,
     'list',
     null == pattern ? {} : this.util.Jsonic(pattern),
   )

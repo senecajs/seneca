@@ -8,9 +8,9 @@ import {
   pattern as common_pattern,
   parse_jsonic,
   message_props_shape,
-  check_pattern_values,
-  get_pattern,
 } from './common'
+
+import { check_pattern_values, get_pattern } from './router'
 
 
 const Argu = MakeArgu('seneca')
@@ -63,7 +63,7 @@ function api_sub(this: any) {
 
   const sub_pattern = self.util.clean(pattern)
 
-  check_pattern_values('sub', sub_pattern)
+  check_pattern_values(self, 'sub', sub_pattern)
 
   const routers = [
     is_inward ? self.private$.subrouter.inward : null,

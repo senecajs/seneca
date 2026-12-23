@@ -63,8 +63,8 @@ Instances are event emitters (see [Events](events.md)) and serialize to
 | `flatten(list, prop)` | Legacy list flattening. Deprecated; removed in Seneca 5. |
 | `Jsonic`, `Patrun`, `Gex`, `Shape`, `Nid`, `Eraro` | The underlying libraries: Jsonic string parsing, pattern routing, glob matching, shape validation, id generation, error construction. |
 
-`seneca.util.Jsonic('a:1,b:x')` parses a Jsonic string;
-`seneca.util.Jsonic.stringify(obj)` produces one.
+`seneca.util.Jsonic('a:1,b:x')` parses a Jsonic string. It has no
+`stringify`: `seneca.util.pattern(obj)` gives the text of a pattern.
 
 ## TypeScript
 

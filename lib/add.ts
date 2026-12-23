@@ -17,9 +17,9 @@ import {
   parse_jsonic,
   message_props_shape,
   find_gubu_shape,
-  get_pattern,
-  pattern_value_error,
 } from './common'
+
+import { get_pattern, pattern_value_error } from './router'
 
 
 const Argu = MakeArgu('seneca')
@@ -142,7 +142,7 @@ const task = {
     let raw_pattern = spec.data.pattern || args.pattern
     let pattern = clean(raw_pattern)
 
-    const value_error = pattern_value_error('add', pattern)
+    const value_error = pattern_value_error(spec.ctx.instance, 'add', pattern)
     if (value_error) {
       return {
         op: 'stop',

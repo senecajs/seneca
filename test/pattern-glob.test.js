@@ -456,7 +456,7 @@ describe('pattern-glob', function () {
   })
 
   it('get-pattern', async () => {
-    const { get_pattern } = require('../lib/common')
+    const { get_pattern } = require('../lib/router')
     const router = Seneca.util.Patrun({ gex: true })
     const add = (pat) => {
       const data = { pat }

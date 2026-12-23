@@ -43,7 +43,7 @@ const messages = {
   pattern_value:
     'seneca.<%=method%>: the pattern property <%=key%> has the value <%=value%>. ' +
     'The value of a pattern property must be a string, a finite number, or a boolean. ' +
-    'Leave out a property that has no value. The rest of the pattern is: "<%=pattern%>".',
+    'Leave out a property that has no value. The pattern is: <%=pattern%>.',
 
   act_if_expects_boolean:
     'The method act_if expects a boolean value as its ' +

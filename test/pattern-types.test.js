@@ -122,7 +122,7 @@ describe('pattern-types', () => {
       [Infinity, 'Infinity'],
       [-Infinity, '-Infinity'],
     ]) {
-      const pat = { a: 'x', n }
+      const pat = { role: 'r', a: 'x', n }
 
       for (const [method, call] of [
         ['add', () => si.add(pat, reply(1))],
@@ -141,7 +141,10 @@ describe('pattern-types', () => {
             ),
             e.message,
           )
-          assert.ok(e.message.includes('"a:x"'), e.message)
+          assert.ok(
+            e.message.includes('The pattern is: role:r (other keys: a, n).'),
+            e.message,
+          )
           return true
         })
       }
@@ -152,6 +155,18 @@ describe('pattern-types', () => {
     }
 
     assert.equal(si.list().length, count)
+
+    // The error does not show the value of a secret-looking key, even of
+    // one that is in the patterns of actions.
+    si.add({ role: 'r', password: 'p0' }, reply(1))
+    assert.throws(
+      () => si.list({ role: 'r', password: 'hunter2', n: undefined }),
+      (e) => {
+        assert.ok(e.message.includes('role:r (other keys: n, password)'))
+        assert.ok(!(e.message + JSON.stringify(e.details)).includes('hunter2'))
+        return true
+      },
+    )
 
     // With a pattern string, the string and the object are one pattern.
     assert.equal(
