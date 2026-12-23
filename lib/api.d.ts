@@ -34,7 +34,7 @@ declare function has_plugin(this: any, plugindesc: any, tag: any): boolean;
 declare function ignore_plugin(this: any, plugindesc: any, tag: any, ignore: any): any;
 declare function find(this: any, pattern: any, flags: any): any;
 declare function has(this: any, pattern: any): boolean;
-declare function list(this: any, pattern: any): any;
+declare function list(this: any, pattern: any): any[];
 declare function status(this: any, flags: any): {
     stats: any;
     history: any;

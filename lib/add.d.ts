@@ -10,11 +10,16 @@ declare const task: {
     };
     prepare(spec: TaskSpec): {
         op: string;
+        err: any;
+        out?: undefined;
+    } | {
+        op: string;
         out: {
             actdef: any;
             action: any;
             pattern: any;
         };
+        err?: undefined;
     };
     plugin(spec: TaskSpec): {
         op: string;

@@ -429,7 +429,7 @@ function inward_sub(spec: any) {
 
   // Find all subscription matches, even partial.
   // Example: a:1,b:2 matches subs for a:1; a:1,b:1; b:1
-  var sub_actions_list = private$.subrouter.inward.find(submsg, false, true)
+  var sub_actions_list = private$.subrouter.inward.collect(submsg)
 
   submsg.in$ = true
 

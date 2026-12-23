@@ -17,9 +17,9 @@ import {
   jsonic_stringify,
   parse_jsonic,
   message_props_shape,
-  has_glob,
-  find_pattern,
 } from './common'
+
+import { check_pattern_values, list_patterns, get_pattern } from './router'
 
 import { make_redactor, redact_with } from './redact'
 
@@ -491,6 +491,8 @@ function translate(
   const from = 'string' === typeof from_in ? this.util.Jsonic(from_in) : from_in
   const to = 'string' === typeof to_in ? this.util.Jsonic(to_in) : to_in
 
+  check_pattern_values(this, 'translate', clean(from))
+
   let pick: any = {}
 
   if ('string' === typeof pick_in) {
@@ -613,13 +615,12 @@ function find(this: any, pattern: any, flags: any) {
   pat = pat || {}
 
   const actrouter = seneca.private$.actrouter
-  const exact = flags && flags.exact
 
-  // Asked for exactly, a pattern that has a glob is looked up as a
-  // pattern: matched as a message, it may find the action of another.
-  let actdef =
-    (exact && has_glob(pat) ? find_pattern(actrouter, pat, true) : null) ||
-    actrouter.find(pat, exact)
+  // Asked for exactly, the action of this very pattern comes first:
+  // matched as a message, a pattern with a glob may find another.
+  let actdef = flags && flags.exact
+    ? get_pattern(actrouter, pat, true) || actrouter.findExact(pat)
+    : actrouter.find(pat)
 
   if (!actdef) {
     actdef = actrouter.find({})
@@ -637,9 +638,11 @@ function has(this: any, pattern: any) {
 
 // List all actions that match the pattern.
 function list(this: any, pattern: any) {
-  return this.private$.actrouter
-    .list(null == pattern ? {} : this.util.Jsonic(pattern))
-    .map((x: any) => x.match)
+  return list_patterns(
+    this,
+    'list',
+    null == pattern ? {} : this.util.Jsonic(pattern),
+  )
 }
 
 
@@ -894,11 +897,10 @@ function prepare(this: any, prepareAction: Function) {
 
   const plugin = this.plugin
 
-  let pat = {
+  let pat: any = {
     role: 'seneca',
     plugin: 'init',
     init: plugin.name,
-    tag: undefined,
   }
 
   if (null != plugin.tag && '-' != plugin.tag) {

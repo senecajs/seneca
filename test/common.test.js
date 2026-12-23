@@ -170,6 +170,54 @@ describe('common', function () {
     fin()
   })
 
+  it('pattern-text', function () {
+    const { Jsonic } = require('@tabnas/jsonic')
+    const text = (val) => Common.pattern({ a: val })
+
+    // Ordinary names and values are written as they are.
+    assert.equal(
+      Common.pattern({ sys: 'user', cmd: 'log-in', zone: 'a.b', x: '*' }),
+      'cmd:log-in,sys:user,x:*,zone:a.b',
+    )
+    assert.equal(text('get*'), 'a:get*')
+    assert.equal(text('@x/y'), 'a:@x/y')
+    assert.equal(text('2026-12-23'), 'a:2026-12-23')
+    assert.equal(text(1), 'a:1')
+    assert.equal(text(1.5), 'a:1.5')
+    assert.equal(text(true), 'a:true')
+
+    // A string that Jsonic reads as something else is in quotes.
+    assert.equal(text('1'), 'a:"1"')
+    assert.equal(text('01'), 'a:"01"')
+    assert.equal(text('1e3'), 'a:"1e3"')
+    assert.equal(text('0x10'), 'a:"0x10"')
+    assert.equal(text('true'), 'a:"true"')
+    assert.equal(text('null'), 'a:"null"')
+    assert.equal(text(''), 'a:""')
+    assert.equal(text('y z'), 'a:"y z"')
+    assert.equal(text('x,b:2'), 'a:"x,b:2"')
+    assert.equal(Common.pattern({ 'a b': 1 }), '"a b":1')
+
+    // The text of a pattern is read back as the same pattern.
+    const chars = ' ,:"\'`\\{}[]#/*?@.-+_$019exntrul\n\tAz\u00e9\u2028'
+    let seed = 7
+    const next = (n) => (seed = (seed * 48271) % 2147483647) % n
+    const word = () =>
+      Array.from({ length: next(6) }, () => chars[next(chars.length)]).join('')
+    const vals = [0, -0.5, 1e21, 1e-7, true, false, 'true', 'false', 'null']
+
+    for (let i = 0; i < 3000; i++) {
+      const pat = {}
+      for (let j = 0; j <= next(3); j++) {
+        const name = word().replace(/\$/g, '') || 'k' + j
+        pat[name] = next(4) ? word() : vals[next(vals.length)]
+      }
+      const str = Common.pattern(pat)
+      assert.deepEqual({ ...Jsonic(str) }, pat, str)
+      assert.equal(Common.pattern(Jsonic(str)), str)
+    }
+  })
+
   it('pincanon', function (t, fin) {
     assert.equal('a:1', Common.pincanon({ a: 1 }))
     assert.equal('a:1', Common.pincanon([{ a: 1 }]))

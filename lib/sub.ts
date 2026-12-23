@@ -8,9 +8,9 @@ import {
   pattern as common_pattern,
   parse_jsonic,
   message_props_shape,
-  find_pattern,
-  hold_pattern,
 } from './common'
+
+import { check_pattern_values, get_pattern } from './router'
 
 
 const Argu = MakeArgu('seneca')
@@ -63,6 +63,8 @@ function api_sub(this: any) {
 
   const sub_pattern = self.util.clean(pattern)
 
+  check_pattern_values(self, 'sub', sub_pattern)
+
   const routers = [
     is_inward ? self.private$.subrouter.inward : null,
     is_outward ? self.private$.subrouter.outward : null,
@@ -70,16 +72,10 @@ function api_sub(this: any) {
 
   routers.forEach((router) => {
     // The subscriptions of this very pattern; the list is made if needed.
-    let sub_actions = find_pattern(router, sub_pattern)
-
-    // Where that cannot be told, the pattern is matched as a message.
-    if (null === sub_actions) {
-      sub_actions = router.find(sub_pattern, true)
-    }
+    let sub_actions = get_pattern(router, sub_pattern)
 
     if (!sub_actions) {
       router.add(sub_pattern, (sub_actions = []))
-      hold_pattern(sub_pattern, sub_actions)
       sub_actions.pattern = common_pattern(sub_pattern)
     }
     sub_actions.push(action)

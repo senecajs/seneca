@@ -68,7 +68,8 @@ function deprecate(
     notice,
   })
 
-  process.emitWarning(notice, { type: 'DeprecationWarning', code: nodeCode })
+  // The `process` of a browser bundle may not have this function.
+  process.emitWarning?.(notice, { type: 'DeprecationWarning', code: nodeCode })
 }
 
 // A function that reports `code` and then calls `fn` with the same `this`.

@@ -51,7 +51,7 @@ Instances are event emitters (see [Events](events.md)) and serialize to
 
 | Function | Purpose |
 | -------- | ------- |
-| `pattern(obj)` | Canonical pattern string of an object (`$` keys, object and function values omitted; keys sorted). A string is returned unchanged. |
+| `pattern(obj)` | Canonical pattern string of an object (`$` keys, object and function values omitted; keys sorted), which `Jsonic` reads back as the same pattern: `{ a: '1' }` gives `a:"1"`. A string is returned unchanged. |
 | `pincanon(pin)` | Canonical string of a pin (string, object or array; arrays are sorted and joined with `;`). |
 | `pins(pin)` | Array of pattern objects from a pin (strings may contain several patterns separated by `;`). |
 | `clean(obj)` | Shallow copy without properties whose names end in `$`. |
@@ -63,8 +63,8 @@ Instances are event emitters (see [Events](events.md)) and serialize to
 | `flatten(list, prop)` | Legacy list flattening. Deprecated; removed in Seneca 5. |
 | `Jsonic`, `Patrun`, `Gex`, `Shape`, `Nid`, `Eraro` | The underlying libraries: Jsonic string parsing, pattern routing, glob matching, shape validation, id generation, error construction. |
 
-`seneca.util.Jsonic('a:1,b:x')` parses a Jsonic string;
-`seneca.util.Jsonic.stringify(obj)` produces one.
+`seneca.util.Jsonic('a:1,b:x')` parses a Jsonic string. It has no
+`stringify`: `seneca.util.pattern(obj)` gives the text of a pattern.
 
 ## TypeScript
 

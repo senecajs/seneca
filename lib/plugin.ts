@@ -510,7 +510,7 @@ function make_tasks(): any {
         seq: seq,
       }
 
-      if (plugin.tag !== null) {
+      if (null != plugin.tag) {
         plugin_define_pattern.tag = plugin.tag
       }
 

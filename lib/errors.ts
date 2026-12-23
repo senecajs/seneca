@@ -40,6 +40,11 @@ const messages = {
   add_empty_pattern:
     'Could not add action, as the action pattern is empty: ' + '"<%=args%>"',
 
+  pattern_value:
+    'seneca.<%=method%>: the pattern property <%=key%> has the value <%=value%>. ' +
+    'The value of a pattern property must be a string, a finite number, or a boolean. ' +
+    'Leave out a property that has no value. The pattern is: <%=pattern%>.',
+
   act_if_expects_boolean:
     'The method act_if expects a boolean value as its ' +
     'first argument, was: "<%=first%>".',

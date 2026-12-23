@@ -45,6 +45,7 @@ original message. A rejected `post` promise carries only the error.
 | `add_action_function_expected` | The action argument of `add` is not a function. |
 | `add_action_metadata_not_an_object` | The action definition argument of `add` is not an object. |
 | `add_empty_pattern` | The pattern given to `add` is empty. |
+| `pattern_value` | A pattern given to `add`, `sub`, `translate`, `list` or `findpins` has a property with the value `undefined`, `null`, `NaN` or `Infinity`; `details.key` names it. Leave out a property that has no value. See [Types of values](patterns.md#types-of-values). |
 | `bad_jsonic` | A Jsonic string could not be parsed. |
 | `bad_logspec` | The `log` option has an unsupported type. |
 | `bad_logspec_string` | The `log` option string is not a level, abbreviation, number or logger name. |

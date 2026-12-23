@@ -251,8 +251,38 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
 * Releases are published by GitHub Actions using npm trusted publishing
   (OpenID Connect) with provenance; no npm tokens are used. See
   docs/how-to/create-a-release.md.
+* The values of a pattern keep their type. The number `1` and the string
+  `'1'` were one value to the router, and are now two, as they are in
+  JSON:
+  * An action for `a:1` handles the message `{ a: 1 }` and no longer the
+    message `{ a: '1' }`. An action for `a:"1"` handles the string. The
+    same holds for `true` and `'true'`, and for translations,
+    subscriptions, `seneca.find`, `seneca.has`, `seneca.list` and
+    `seneca.wrap`. See "Upgrading from 3.x".
+  * A glob such as `a:1*` matches strings only. `a:*` matches a string, a
+    number or a boolean, as before.
+  * `seneca.list` gives the values of a pattern with their types:
+    `{ a: 1 }`, where it gave `{ a: '1' }`.
+  * The text of a pattern, as `seneca.util.pattern`, the `pattern` of an
+    action, the log and the action statistics have it, is read back by
+    Jsonic as the same pattern. A string that Jsonic would read as
+    something else is in double quotes: `{ a: '1' }` is `a:"1"`, which
+    was `a:1`. The text of a pattern such as `role:shop,cmd:get` is as
+    before. Error text shows the values of a message in the same way: `No
+    matching action pattern found for a:"1"`.
+    The identifier that is made for a client configuration
+    without an `id` is written in the same way.
+  * `seneca.add` accepts any string as a value. It failed with a Jsonic
+    error for one that is not Jsonic text, such as `{ a: 'x y' }`.
+* `seneca.add`, `seneca.sub`, `seneca.translate`, `seneca.list` and
+  `seneca.findpins` refuse a pattern that has a property with the value
+  `undefined`, `null`, `NaN` or `Infinity`, with the new error
+  `pattern_value`, which names the property. The first two were left out
+  of the pattern, and the others were taken as their text. A message may
+  still have such values, and so may the target of a translation, where
+  `null` takes a property out of the message.
 * Patterns are matched by [patrun](https://github.com/rjrodger/patrun)
-  8; 4.0.0-rc and Seneca 3 used patrun 7. Which action handles a message
+  11; 4.0.0-rc and Seneca 3 used patrun 7. Which action handles a message
   follows the rules of docs/reference/patterns.md in every case, and no
   longer depends on the order in which the actions were added:
   * The pattern with the most properties always wins. With actions
@@ -277,8 +307,14 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
     like any other to the router (see "Hardened" in patrun's
     CHANGELOG.md). `seneca.list` left some of these patterns out, and
     now lists them.
+  * `seneca.util.Patrun`, and the router of `seneca.util.router()`, are
+    those of patrun 11, whose methods differ from patrun 7: an entry of
+    `list` has its pattern as `pattern`, which was `match`, and
+    `findExact`, `collect` and `listExact` replace the flags of `find`
+    and `list`. A router given with the `internal` options has to be a
+    patrun 11 router. `seneca.util.Gex` is as before.
 * `seneca.list`, and with it `seneca.wrap` and the deprecated
-  `seneca.findpins`, select patterns as patrun 8 does:
+  `seneca.findpins`, select patterns as patrun does:
   * A value in the query is asked for exactly, or is `*` for any value.
     A glob is no longer a test of the values of other patterns:
     `seneca.list('role:shop,cmd:get*')` listed the patterns with
@@ -297,9 +333,8 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
   `seneca.find(pattern, { exact: true })` and `seneca.has(pattern)` find
   a pattern with a glob in the same way, and so does the `info` function
   of the `transport/utils` export. With `strict.add`, an action is a
-  prior only when it has the very pattern that is added: a property that
-  is set to `undefined` is not part of a pattern, and a property name
-  with a `$` inside it is.
+  prior only when it has the very pattern that is added, in which a
+  property name with a `$` inside it is a property like any other.
 * A subscription is called for the messages that its own pattern
   matches:
   * A subscription whose pattern has a glob or a `*` is called for every
@@ -315,8 +350,7 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
   `seneca.translate` throw a `TypeError` for any other value, which they
   took as the text it converts to, and `seneca.sub` throws for an empty
   property name. `seneca.add` throws for a bigint; an object or a
-  function in its pattern is a validation rule, as before. A property
-  set to `null` or `undefined` is left out of the pattern, as before.
+  function in its pattern is a validation rule, as before.
 * New option `pattern.order`: property names that decide first, in the
   order given, between actions whose patterns match a message with the
   same number of properties. The other names follow in alphabetical
@@ -334,6 +368,8 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
   text. jsonic 2 read it as `null`, which left that property out of the
   pattern, so the action was added for a pattern with one property fewer.
   Other strings read as before.
+* A deprecation notice no longer fails in a browser bundle, where
+  `process.emitWarning` may not exist. The notice is still logged.
 
 ### Upgrading from 3.x
 
@@ -479,6 +515,22 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
   the first of two overlapping globs, runs a different action:
   `seneca.find(msg).pattern` gives the pattern of the action that a
   message runs.
+* A pattern value matches a message value of the same type only. Seneca 3
+  compared both as text, so that an action for `id:1` handled the
+  message `{ id: '1' }`, which now fails with `act_not_found` or runs the
+  action of a shorter pattern. Nothing warns about this. Look for
+  patterns with a number, `true` or `false` as a value, and for messages
+  whose values come from text: a query string, a form, an environment
+  variable or a message queue. Either write the pattern with the string,
+  `id:"1"`, or convert the value before the message is sent. A message
+  given as a string, such as `id:1`, has the number, and matches as
+  before.
+* A pattern property set to `undefined` or `null` is an error, where
+  Seneca 3 left it out: `seneca.add({ role: 'a', tag: opts.tag }, fn)`
+  fails with `pattern_value` when there is no tag. Add the property only
+  when it has a value.
+* Code that uses `seneca.util.Patrun` or `seneca.util.router()` itself
+  needs the methods of patrun 11; see its CHANGELOG.md.
 * A message property whose value is an array or another object matches
   no pattern value. Seneca 3 matched it as the text it converts to. Send
   the value itself: `{ cmd: 'list' }`, not `{ cmd: ['list'] }`.

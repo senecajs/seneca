@@ -66,18 +66,18 @@ describe('add', function () {
     let pats = si.list('a:*')
     // console.log(pats)
     assert.deepEqual(pats, [
-      { a: '1' },
-      { a: '2' },
-      { a: '3', b: '1' },
-      { a: '4', b: '2' },
-      { a: '5' },
-      { a: '6' },
-      { a: '7' },
-      { a: '8', b: '5' },
-      { a: '9' },
-      { a: '10' },
-      { a: '11', b: '6' },
-      { a: '12', b: '7' },
+      { a: 1 },
+      { a: 2 },
+      { a: 3, b: 1 },
+      { a: 4, b: 2 },
+      { a: 5 },
+      { a: 6 },
+      { a: 7 },
+      { a: 8, b: 5 },
+      { a: 9 },
+      { a: 10 },
+      { a: 11, b: 6 },
+      { a: 12, b: 7 },
     ])
 
     si.act('a:1', function (err, out) {

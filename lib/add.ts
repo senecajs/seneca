@@ -17,11 +17,9 @@ import {
   parse_jsonic,
   message_props_shape,
   find_gubu_shape,
-  has_glob,
-  find_pattern,
-  hold_pattern,
-  holds_pattern,
 } from './common'
+
+import { get_pattern, pattern_value_error } from './router'
 
 
 const Argu = MakeArgu('seneca')
@@ -143,6 +141,14 @@ const task = {
     const args = spec.ctx.args
     let raw_pattern = spec.data.pattern || args.pattern
     let pattern = clean(raw_pattern)
+
+    const value_error = pattern_value_error(spec.ctx.instance, 'add', pattern)
+    if (value_error) {
+      return {
+        op: 'stop',
+        err: value_error,
+      }
+    }
 
     let action =
       args.action ||
@@ -307,23 +313,11 @@ const task = {
 
     // An action that has this very pattern is the prior. With a glob in
     // the pattern, matching it as a message may find another action.
-    var priordef = has_glob(pattern)
-      ? find_pattern(spec.ctx.private.actrouter, pattern, true)
-      : null
+    const samedef = get_pattern(spec.ctx.private.actrouter, pattern, true)
 
-    priordef = priordef || instance.find(pattern)
-
-    if (priordef && strict_add) {
-      // only exact action patterns are overridden
-      // use .wrap for pin-based patterns
-      // The canonical strings decide only for a definition that was not
-      // added here: they leave out some property names.
-      const same = holds_pattern(priordef, pattern, true)
-
-      if (!(same ?? priordef.pattern === actdef.pattern)) {
-        priordef = null
-      }
-    }
+    // only exact action patterns are overridden if strict
+    // use .wrap for pin-based patterns
+    const priordef = samedef || (strict_add ? null : instance.find(pattern))
 
     if (priordef) {
       // Clients needs special handling so that the catchall
@@ -430,7 +424,6 @@ const task = {
       })
 
       private$.actrouter.add(pattern, actdef)
-      hold_pattern(pattern, actdef)
 
       // Remembered so that error text can show pattern values only.
       for (const key of Object.keys(pattern)) {

@@ -184,9 +184,9 @@ logged or printed.
 | `internal.print.err` | `null` | Function used instead of `console.error`. |
 | `internal.logger` | none | Logger function; takes precedence over `logger` and `log.logger`. |
 | `internal.module` | none | Module object used to resolve plugin names. |
-| `internal.actrouter` | none | Replacement action router (a Patrun instance). `pattern.order` is not applied to it: give the router its own `order` option. |
-| `internal.translationrouter` | none | Replacement router for `seneca.translate`. `pattern.order` is not applied to it. |
-| `internal.subrouter` | none | Replacement subscription routers: `{ inward, outward }`. `pattern.order` is not applied to them. |
+| `internal.actrouter` | none | Replacement action router: a Patrun 11 instance, such as `seneca.util.Patrun({ gex: true })`, as Seneca calls the methods that patrun 11 has. `pattern.order` is not applied to it: give the router its own `order` option. |
+| `internal.translationrouter` | none | Replacement router for `seneca.translate`, as above. `pattern.order` is not applied to it. |
+| `internal.subrouter` | none | Replacement subscription routers, as above: `{ inward, outward }`. `pattern.order` is not applied to them. |
 
 ## `transport`
 

@@ -187,19 +187,19 @@ describe('api', function () {
     si.add('a:1', function () {})
 
     assert.equal(si.list({}).length, nump + 1)
-    assert.deepEqual(si.list('a:1'), [{ a: '1' }])
-    assert.deepEqual(si.list({ a: 1 }), [{ a: '1' }])
-    assert.deepEqual(si.list({ a: '1' }), [{ a: '1' }])
+    assert.deepEqual(si.list('a:1'), [{ a: 1 }])
+    assert.deepEqual(si.list({ a: 1 }), [{ a: 1 }])
+    assert.deepEqual(si.list({ a: '1' }), [])
 
     si.test().add('a:1,b:2', function () {})
 
-    assert.deepEqual(si.list('a:1'), [{ a: '1' }, { a: '1', b: '2' }])
-    assert.deepEqual(si.list({ a: 1 }), [{ a: '1' }, { a: '1', b: '2' }])
-    assert.deepEqual(si.list({ a: '1' }), [{ a: '1' }, { a: '1', b: '2' }])
+    assert.deepEqual(si.list('a:1'), [{ a: 1 }, { a: 1, b: 2 }])
+    assert.deepEqual(si.list({ a: 1 }), [{ a: 1 }, { a: 1, b: 2 }])
+    assert.deepEqual(si.list({ a: '1' }), [])
 
-    assert.deepEqual(si.list('b:2'), [{ a: '1', b: '2' }])
-    assert.deepEqual(si.list({ b: 2 }), [{ a: '1', b: '2' }])
-    assert.deepEqual(si.list({ b: '2' }), [{ a: '1', b: '2' }])
+    assert.deepEqual(si.list('b:2'), [{ a: 1, b: 2 }])
+    assert.deepEqual(si.list({ b: 2 }), [{ a: 1, b: 2 }])
+    assert.deepEqual(si.list({ b: '2' }), [])
 
     fin()
   })
@@ -420,34 +420,34 @@ describe('api', function () {
     assert.equal(seneca.find('a:1,b:2,c:3').pattern, 'a:1,b:2,c:3')
 
     assert.deepEqual(seneca.list('a:1'), [
-      { a: '1' },
-      { a: '1', b: '2' },
-      { a: '1', b: '2', c: '3' },
+      { a: 1 },
+      { a: 1, b: 2 },
+      { a: 1, b: 2, c: 3 },
     ])
     assert.deepEqual(seneca.list('a:1,b:2'), [
-      { a: '1', b: '2' },
-      { a: '1', b: '2', c: '3' },
+      { a: 1, b: 2 },
+      { a: 1, b: 2, c: 3 },
     ])
-    assert.deepEqual(seneca.list('a:1,b:2,c:3'), [{ a: '1', b: '2', c: '3' }])
+    assert.deepEqual(seneca.list('a:1,b:2,c:3'), [{ a: 1, b: 2, c: 3 }])
     assert.deepEqual(seneca.list({ a: 1, b: 2, c: 3 }), [
-      { a: '1', b: '2', c: '3' },
+      { a: 1, b: 2, c: 3 },
     ])
 
     assert.deepEqual(seneca.list('a:*'), [
-      { a: '1' },
-      { a: '1', b: '2' },
-      { a: '1', b: '2', c: '3' },
-      { a: '2' },
+      { a: 1 },
+      { a: 1, b: 2 },
+      { a: 1, b: 2, c: 3 },
+      { a: 2 },
     ])
 
     assert.deepEqual(seneca.list('b:*'), [
-      { a: '1', b: '2' },
-      { a: '1', b: '2', c: '3' },
+      { a: 1, b: 2 },
+      { a: 1, b: 2, c: 3 },
     ])
 
-    assert.deepEqual(seneca.list('c:*'), [{ a: '1', b: '2', c: '3' }])
+    assert.deepEqual(seneca.list('c:*'), [{ a: 1, b: 2, c: 3 }])
 
-    assert.deepEqual(seneca.list({ c: '*' }), [{ a: '1', b: '2', c: '3' }])
+    assert.deepEqual(seneca.list({ c: '*' }), [{ a: 1, b: 2, c: 3 }])
 
     assert.equal(seneca.find(), null)
     assert.equal(seneca.find(''), null)
