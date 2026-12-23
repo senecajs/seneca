@@ -32,9 +32,37 @@ property whose value is an object or a function is a validation rule
 
 Seneca normalizes a pattern to a string of `key:value` pairs sorted by
 key and joined with commas: `{ cmd: 'get', role: 'shop' }` becomes
-`cmd:get,role:shop`. Values are compared as strings, so `a:1` and
-`{ a: 1 }` are the same pattern, and a message `{ a: '1' }` matches it.
-`seneca.util.pattern(obj)` returns the canonical form.
+`cmd:get,role:shop`. `seneca.util.pattern(obj)` returns the canonical
+form. Jsonic reads it back as the same pattern, so a string that Jsonic
+would read as something else is in double quotes: `{ a: '1' }` becomes
+`a:"1"`, and `{ a: 1 }` becomes `a:1`.
+
+### Types of values
+
+A value keeps its type. The number `1` and the string `'1'` are two
+values, and `{ a: 1 }` and `{ a: '1' }` are two patterns, which can have
+an action each. In a string pattern, Jsonic gives the types, as JSON
+does: `a:1` has the number, `a:"1"` the string, `a:true` the boolean and
+`a:x` a string.
+
+| Pattern | Matches | Does not match |
+| ------- | ------- | -------------- |
+| `a:1` | `{ a: 1 }` | `{ a: '1' }` |
+| `a:"1"` | `{ a: '1' }` | `{ a: 1 }` |
+| `a:true` | `{ a: true }` | `{ a: 'true' }` |
+| `a:*` | all of these | `{}`, `{ a: null }`, `{ a: [1] }` |
+| `a:1*` | `{ a: '1' }`, `{ a: '12' }` | `{ a: 1 }`, `{ a: 12 }` |
+
+A value that comes from text, such as a query string or an environment
+variable, is a string. Match it with a string pattern, or convert it
+before the message is sent.
+
+The number must be finite. `seneca.add`, `seneca.sub`,
+`seneca.translate` and `seneca.list` refuse a pattern that has a
+property with the value `undefined`, `null`, `NaN` or `Infinity`, with
+the error [`pattern_value`](error-codes.md), which names the property.
+Leave out a property that has no value. In a message such a value is
+allowed, and matches no pattern value.
 
 ### The empty pattern
 
@@ -46,10 +74,11 @@ any message no other pattern matches.
 Matching is performed by [patrun](https://github.com/rjrodger/patrun):
 
 1. A pattern matches a message when every property of the pattern is
-   present in the message with the same (string) value. Extra message
-   properties are ignored. Only a message property whose value is a
-   string, a number or a boolean is compared: an array or another
-   object matches no pattern value.
+   present in the message with the same value, of the same
+   [type](#types-of-values). Extra message properties are ignored. Only
+   a message property whose value is a string, a finite number or a
+   boolean is compared: an array or another object matches no pattern
+   value.
 2. Among matching patterns, the one with the most properties wins.
 3. Among matching patterns with the same number of properties, patrun
    walks property names in alphabetical order, so the pattern that fixes
@@ -83,8 +112,9 @@ message only has to have the property with such a value. Like any other
 pattern value, it does not match an array or another object (rule 1 of
 [Matching](#matching)). Other pattern values may contain the glob
 characters `*` (any characters) and `?` (one character), and match the
-message values that fit the glob. In a glob, `**` is a star itself and
-`*?` a question mark itself.
+message values that fit the glob. Only a string fits a glob: `x:1*`
+matches `{ x: '12' }` and not `{ x: 12 }`. In a glob, `**` is a star
+itself and `*?` a question mark itself.
 
 A wildcard counts as a property like any other, so the pattern with the
 most properties still wins. Matching patterns with the same property
@@ -95,8 +125,8 @@ matches only values that the other matches too: `cmd:li*` before
 `cmd:l*`. Where neither of two globs is the narrower, their order is
 still fixed, by the tests in
 [patrun's README](https://github.com/rjrodger/patrun#match-values-with-glob-expressions).
-With actions `x:1`, `x:1*` and `x:*`, a message `x:1` runs the first,
-`x:12` the second and `x:2` the third.
+With actions `x:a`, `x:a*` and `x:*`, a message `x:a` runs the first,
+`x:ab` the second and `x:b` the third.
 
 An action for an exact value does not hide a wildcard from the messages
 that it does not match itself. With actions `role:shop,cmd:*` and

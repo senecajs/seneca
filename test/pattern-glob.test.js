@@ -100,11 +100,16 @@ describe('pattern-glob', function () {
   it('message-values', async () => {
     const si = make({ ONE: 'a:1', YES: 'b:true', X: 'c:x' })
 
-    // Strings, numbers and booleans are compared as text.
+    // A value keeps its type: a number or a boolean is not its text.
     assert.equal(await who(si, { a: 1 }), 'ONE')
-    assert.equal(await who(si, { a: '1' }), 'ONE')
+    assert.equal(await who(si, { a: '1' }), 'act_not_found')
     assert.equal(await who(si, { b: true }), 'YES')
-    assert.equal(await who(si, { b: 'true' }), 'YES')
+    assert.equal(await who(si, { b: 'true' }), 'act_not_found')
+
+    // Jsonic gives the types: a value in quotes is a string.
+    assert.equal(await who(si, 'a:1'), 'ONE')
+    assert.equal(await who(si, 'a:"1"'), 'act_not_found')
+    assert.equal(await who(si, 'a:1.0'), 'ONE')
 
     // No other value matches, whatever text it converts to.
     assert.equal(await who(si, { c: ['x'] }), 'act_not_found')
@@ -126,7 +131,7 @@ describe('pattern-glob', function () {
     })
     await si.ready()
 
-    // In a fixed order: exact values as text, then globs, then the star.
+    // In a fixed order: exact values, then globs, then the star.
     const shop = [
       'cmd:get,role:shop',
       'cmd:put,role:shop',
@@ -340,28 +345,35 @@ describe('pattern-glob', function () {
     assert.deepEqual(await called(['a:*', 'a:2'], 'a:1'), ['a:*'])
     assert.deepEqual(await called(['a:*', 'a:2'], 'a:2'), ['a:2', 'a:*'])
     assert.deepEqual(await called(['a:2', 'a:*'], 'a:1'), ['a:*'])
-    assert.deepEqual(await called(['a:1?', 'a:1*'], 'a:123'), ['a:1*'])
-    assert.deepEqual(await called(['a:1*', 'a:12*'], 'a:13'), ['a:1*'])
-    assert.deepEqual(await called(['a:?', 'a:*'], 'a:123'), ['a:*'])
+    assert.deepEqual(await called(['a:x?', 'a:x*'], 'a:x23'), ['a:x*'])
+    assert.deepEqual(await called(['a:x*', 'a:x2*'], 'a:x3'), ['a:x*'])
+    assert.deepEqual(await called(['a:?', 'a:*'], 'a:x23'), ['a:*'])
+
+    // A glob takes strings only. The star takes a value of any type.
+    assert.deepEqual(await called(['a:1*', 'a:*'], 'a:123'), ['a:*'])
+    assert.deepEqual(await called(['a:1*', 'a:*'], { a: '123' }), [
+      'a:1*',
+      'a:*',
+    ])
 
     // Every subscription that matches is called: exact values, then
     // globs with the narrower first, then the star.
-    assert.deepEqual(await called(['a:*', 'a:1*', 'a:12', 'a:12*'], 'a:12'), [
-      'a:12',
-      'a:12*',
-      'a:1*',
+    assert.deepEqual(await called(['a:*', 'a:x*', 'a:x2', 'a:x2*'], 'a:x2'), [
+      'a:x2',
+      'a:x2*',
+      'a:x*',
       'a:*',
     ])
 
     // Subscriptions to one pattern are called in the order subscribed.
     const si = make({ ANY: '' })
     const seen = []
-    si.sub('a:1*', () => seen.push('first'))
+    si.sub('a:x*', () => seen.push('first'))
     si.sub('a:*', () => seen.push('star'))
-    si.sub('a:1*', () => seen.push('second'))
+    si.sub('a:x*', () => seen.push('second'))
     await si.ready()
     seen.length = 0
-    await si.post('a:1')
+    await si.post('a:x')
     assert.deepEqual(seen, ['first', 'second', 'star'])
   })
 
@@ -443,96 +455,49 @@ describe('pattern-glob', function () {
     assert.equal(si.find({ a: long }, { exact: true }), null)
   })
 
-  it('find-pattern', async () => {
-    const Patrun = require('patrun')
-    const { find_pattern, hold_pattern } = require('../lib/common')
-
-    // A router that counts its listings.
-    function make_router() {
-      const router = Patrun({ gex: true })
-      const list = router.list
-      router.lists = 0
-      router.list = function () {
-        router.lists++
-        return list.apply(this, arguments)
-      }
-      return router
-    }
-
-    // Data that is noted when it is added is found by one `find`.
-    const router = make_router()
+  it('get-pattern', async () => {
+    const { get_pattern } = require('../lib/common')
+    const router = Seneca.util.Patrun({ gex: true })
     const add = (pat) => {
       const data = { pat }
       router.add(pat, data)
-      hold_pattern(pat, data)
       return data
     }
+
+    // A pattern is looked up as it is, and is not matched as a message.
+    router.find = router.findExact = router.list = () => assert.fail()
 
     const one = add({ a: 'x?' })
     const any = add({ a: 'x*' })
     const star = add({ a: '*' })
+    const escaped = add({ a: 'x**' })
     const ab = add({ a: 1, b: true })
-    const cd = add({ c: 1.5, d: '*' })
     const quoted = add({ e: 'x","f","y' })
     const root = add({})
 
-    assert.equal(find_pattern(router, { a: 'x*' }), any)
-    assert.equal(find_pattern(router, { a: 'x?' }), one)
-    assert.equal(find_pattern(router, { a: '*' }), star)
-    assert.equal(find_pattern(router, {}), root)
+    assert.equal(get_pattern(router, { a: 'x*' }), any)
+    assert.equal(get_pattern(router, { a: 'x?' }), one)
+    assert.equal(get_pattern(router, { a: '*' }), star)
+    assert.equal(get_pattern(router, { a: 'x**' }), escaped)
+    assert.equal(get_pattern(router, { b: true, a: 1 }), ab)
+    assert.equal(get_pattern(router, { e: 'x","f","y' }), quoted)
+    assert.equal(get_pattern(router, {}), root)
 
-    // Values that differ only in how they are written are one pattern.
-    assert.equal(find_pattern(router, { b: 'true', a: '1' }), ab)
-    assert.equal(find_pattern(router, { d: '*', c: '1.5' }), cd)
+    // Not by the text of its values, by a value that one of its globs
+    // takes, by some of its properties, nor with more.
+    assert.equal(get_pattern(router, { b: 'true', a: '1' }), null)
+    assert.equal(get_pattern(router, { a: 'xy' }), null)
+    assert.equal(get_pattern(router, { a: 1 }), null)
+    assert.equal(get_pattern(router, { a: 1, b: true, c: 1 }), null)
+    assert.equal(get_pattern(router, { e: 'x', f: 'y' }), null)
 
-    // A pattern is not found by a value that one of its globs takes, nor
-    // by some of its properties, nor with more.
-    assert.equal(find_pattern(router, { a: 'xy' }), undefined)
-    assert.equal(find_pattern(router, { a: 1 }), undefined)
-    assert.equal(find_pattern(router, { a: 1, b: true, c: 1 }), undefined)
-    assert.equal(find_pattern(router, { c: 1.5, d: 'z' }), undefined)
-
-    // Text that looks like the separators of a key is only text.
-    assert.equal(find_pattern(router, { e: 'x","f","y' }), quoted)
-    assert.equal(find_pattern(router, { e: 'x', f: 'y' }), undefined)
-
-    // A property that is not set is not part of a pattern. A validation
-    // rule is passed over only where the pattern may have rules.
-    assert.equal(find_pattern(router, { a: 'x*', n: null, u: void 0 }), any)
-    assert.equal(find_pattern(router, { a: 'x*', r: Number }, true), any)
-    assert.equal(find_pattern(router, { a: 'x*', r: Number }), undefined)
-    assert.equal(find_pattern(router, { a: 'x*', r: 1n }, true), undefined)
-
-    assert.equal(router.lists, 0)
-
-    // The router is asked each time, so what its owner does to it shows.
-    router.remove({ a: 'x*' })
-    assert.equal(find_pattern(router, { a: 'x*' }), undefined)
-    assert.equal(find_pattern(router, { a: 'x?' }), one)
-    assert.equal(router.lists, 0)
-
-    // A glob with an escape does not match its own text, so the router
-    // has to list for it.
-    const escaped = add({ a: 'x**' })
-    assert.equal(find_pattern(router, { a: 'x**' }), escaped)
-    assert.equal(find_pattern(router, { a: 'y*?' }), undefined)
-    assert.equal(router.lists, 2)
-
-    // Of data that was added without a note, it cannot be told which
-    // pattern it is for. The answer is then null, and is given without a
-    // listing: the caller matches the pattern as a message, as before.
-    const other = make_router()
-      .add({ a: 'x?' }, 'ONE')
-      .add({ a: 'x*' }, 'ANY')
-      .add({ a: 1, b: true }, 'AB')
-      .add({}, 'ROOT')
-
-    assert.equal(find_pattern(other, { a: 'x*' }), null)
-    assert.equal(find_pattern(other, { a: 'xy' }), null)
-    assert.equal(find_pattern(other, { b: 'true', a: '1' }), null)
-    assert.equal(find_pattern(other, {}), null)
-    assert.equal(find_pattern(other, { z: 1 }), undefined)
-    assert.equal(other.lists, 0)
+    // A property with no value is passed over. A validation rule is
+    // passed over only where the pattern may have rules.
+    assert.equal(get_pattern(router, { a: 'x*', n: null, u: void 0 }), any)
+    assert.equal(get_pattern(router, { a: 'x*', n: NaN }), any)
+    assert.equal(get_pattern(router, { a: 'x*', r: Number }, true), any)
+    assert.equal(get_pattern(router, { a: 'x*', r: Number }), null)
+    assert.equal(get_pattern(router, { a: 'x*', r: 1n }, true), null)
   })
 
   it('supplied-router', async () => {
@@ -614,8 +579,8 @@ describe('pattern-glob', function () {
     // A new pattern, although its canonical string is that of another.
     si.add({ a$b: 1, c: 'x*' }, around('NEW'))
 
-    // The same pattern, although its canonical string is not.
-    si.add({ d: 'y*', e: undefined }, around('OVER'))
+    // The same pattern.
+    si.add({ d: 'y*' }, around('OVER'))
     await si.ready()
 
     assert.equal(await who(si, { a$b: 1, c: 'xx' }), 'NEW(null)')
@@ -627,9 +592,16 @@ describe('pattern-glob', function () {
     const si = make({ ANY: '' })
     const seen = []
 
-    // A property that is not set is not part of the pattern.
-    si.sub({ a: 1, b: null }, () => seen.push('first'))
-    si.sub({ a: 1, b: undefined }, () => seen.push('second'))
+    si.sub({ a: 1 }, () => seen.push('first'))
+    si.sub({ a: 1 }, () => seen.push('second'))
+
+    // A property with no value a pattern can hold is refused by name.
+    for (const b of [null, undefined, NaN, Infinity]) {
+      assert.throws(
+        () => si.sub({ a: 1, b }, () => seen.push('never')),
+        { code: 'pattern_value', message: /seneca\.sub: .* property b / },
+      )
+    }
 
     // A value that is not a string, a number or a boolean is refused,
     // with or without a subscription to the rest of the pattern.

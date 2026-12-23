@@ -45,16 +45,23 @@ of properties still comes before it. One order holds for the whole
 instance: actions, translations and subscriptions are chosen between
 by the same names.
 
-## Values are strings
+## Values have types
 
-Pattern values are compared as strings. `cmd:1` and `{ cmd: 1 }` are the
-same pattern, and a message `{ cmd: '1' }` matches it. Only scalar
-values (strings, numbers, booleans) take part in matching; an object or
-function value in a pattern is a validation rule for the matching
-message, not a match criterion. A message property with any other
-value, such as an array, matches no pattern value, not even `*`. A
-pattern value of `*` matches any scalar value, and one with `*` or `?`
-in it is a glob; an exact value takes precedence over both.
+Pattern values keep their type. `cmd:1` and `{ cmd: 1 }` are the same
+pattern, and a message `{ cmd: '1' }` does not match it: the number and
+the string are different values, as they are in JSON. A pattern
+written as a string gets its types from Jsonic, so `cmd:"1"` is the
+pattern for the string. This matters where messages are built from
+text, such as a query string, whose values are all strings: match them
+with string patterns, or convert them first.
+
+Only scalar values (strings, finite numbers, booleans) take part in
+matching; an object or function value in a pattern is a validation rule
+for the matching message, not a match criterion. A message property with
+any other value, such as an array, matches no pattern value, not even
+`*`. A pattern value of `*` matches any scalar value, and a string with
+`*` or `?` in it is a glob, which matches strings; an exact value takes
+precedence over both.
 
 ## No match
 

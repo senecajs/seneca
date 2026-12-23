@@ -174,9 +174,7 @@ function findpins(this: any) {
   patterns.forEach(function(pattern: any) {
     pattern = 'string' === typeof pattern ? Jsonic(pattern) : pattern
     pins = pins.concat(
-      self.private$.actrouter.list(pattern).map(function(desc: any) {
-        return desc.match
-      })
+      Common.list_patterns(self.private$.actrouter, 'findpins', pattern)
     )
   })
 

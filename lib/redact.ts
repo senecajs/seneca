@@ -17,6 +17,8 @@ import { EventEmitter } from 'events'
 
 import { Jsonic } from '@tabnas/jsonic'
 
+import { jsonic_text } from './common'
+
 // A key name is split into lowercase words at "-", "_", ".", spaces,
 // digits and camelCase boundaries: apiKey, api_key and API-KEY are all
 // the words api and key. The key is secret when:
@@ -518,7 +520,11 @@ function describe_msg(instance: any, msg: any): string {
       if (MAX_VALUE_LEN < valstr.length) {
         valstr = valstr.substring(0, MAX_VALUE_LEN) + '...'
       }
-      shown.push(key + ':' + valstr)
+      // Written as in the text of a pattern, which shows the type: a
+      // message with a:"1" does not match the pattern a:1.
+      shown.push(
+        key + ':' + ('string' === typeof val ? jsonic_text(valstr) : valstr),
+      )
     } else {
       other.push(key)
     }

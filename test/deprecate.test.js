@@ -39,6 +39,25 @@ function collect(si) {
 describe('deprecate', () => {
   beforeEach(() => Deprecate.reset())
 
+  it('without-emit-warning', async () => {
+    // A browser bundle has a `process` that cannot emit a warning.
+    const si = Seneca({ legacy: false }).test().quiet()
+    await si.ready()
+    const seen = collect(si)
+    const emitWarning = process.emitWarning
+    process.emitWarning = undefined
+
+    try {
+      assert.doesNotThrow(() => Deprecate.deprecate(si, 'short_logs'))
+    } finally {
+      process.emitWarning = emitWarning
+    }
+
+    await seen.done()
+    assert.deepEqual(seen.node, [])
+    assert.deepEqual(seen.log, ['SENECA_DEP_SHORT_LOGS'])
+  })
+
   it('reports-once-on-both-channels', async () => {
     const si = Seneca({ log: 'silent' })
     const c = collect(si)

@@ -685,7 +685,9 @@ describe('redact', function () {
             assert.ok(null == err)
             assert.equal(out.x, 2)
             assert.ok(
-              client.lines.some((line) => line.includes('password:[REDACTED]')),
+              client.lines.some((line) =>
+                line.includes('password:\\"[REDACTED]\\"'),
+              ),
             )
             assert.deepStrictEqual(client.leaks(), [])
             client.si.close(() => server.si.close(fin))
@@ -1248,7 +1250,7 @@ describe('redact', function () {
     const url = 'postgres://u:' + SECRET + '@h/db'
     assert.equal(
       describe_msg(si, { role: 'x', endpoint: url }),
-      'endpoint:postgres://u:[REDACTED]@h/db,role:x',
+      'endpoint:"postgres://u:[REDACTED]@h/db",role:x',
     )
     const off = Seneca({ log: 'silent', redact: { active: false } })
     off.add('role:db,endpoint:*', function (msg, reply) {

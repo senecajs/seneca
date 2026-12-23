@@ -85,7 +85,7 @@ function action_seneca_close(this: any, _msg: any, reply: any) {
   // Exact match only. Unlike seneca.has, this does not fall back to a
   // catch-all action (such as a transport client), which would send the
   // close message elsewhere.
-  const legacy_close = this.private$.actrouter.find(LEGACY_CLOSE_PATTERN, true)
+  const legacy_close = this.private$.actrouter.findExact(LEGACY_CLOSE_PATTERN)
 
   if (legacy_close) {
     const plugin = legacy_close.plugin_fullname

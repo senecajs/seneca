@@ -190,6 +190,34 @@ seneca.close()` and `await this.prior(msg)` are part of the core.
   switched it on when a plugin named `amqp-transport` loaded; Seneca 4
   does not, so applications that use seneca-amqp-transport set it.
 
+## Types of pattern values
+
+Seneca 3 compared the values of patterns and messages as text. Seneca 4
+compares them with their types, as JSON has them: an action for `id:1`
+handles `{ id: 1 }` and not `{ id: '1' }`, which has no action or gets
+that of a shorter pattern. No warning reports this. In error text the
+type can be seen: `No matching action pattern found for id:"1"` is about
+a message with the string.
+
+* A pattern given as a string gets its types from Jsonic: `id:1` has a
+  number, `id:"1"` a string and `on:true` a boolean. A message given as a
+  string gets them in the same way.
+* Values that come from text are strings: those of a query string, a
+  form or an environment variable. Match them with a string pattern,
+  `id:"1"`, or convert them before the message is sent.
+* A glob such as `id:1*` matches strings only, and `id:*` matches a
+  value of any type.
+* `seneca.list` gives values with their types, so convert a value before
+  a string method is called on it: `String(pat.id).startsWith('1')`.
+* A pattern property set to `undefined`, `null`, `NaN` or `Infinity` is
+  an error, `pattern_value`. Seneca 3 left out the first two. Add an
+  optional property only when it has a value:
+  `null == tag ? { cmd: 'get' } : { cmd: 'get', tag }`.
+* `seneca.util.Patrun` is patrun 11, whose methods differ from those of
+  patrun 7; see [its change log](https://github.com/rjrodger/patrun).
+
+See [Types of values](../reference/patterns.md#types-of-values).
+
 ## Error text and logs
 
 * Action errors reach the caller unwrapped: the caller receives the
@@ -287,5 +315,8 @@ Seneca 3 and remain.
    `fixedargs` and the removed API names, and for calls of
    `seneca.options(...)` with an argument whose result is used, which no
    warning reports.
-4. Run your test suite with `debug.undead` off: plugin failures that
+4. Look for patterns with a number, `true` or `false` as a value, and
+   for messages whose values come from text (see
+   [Types of pattern values](#types-of-pattern-values)).
+5. Run your test suite with `debug.undead` off: plugin failures that
    were tolerated before are fatal in Seneca 4.

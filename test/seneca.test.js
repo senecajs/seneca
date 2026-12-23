@@ -1399,7 +1399,7 @@ describe('seneca', function () {
   it('pattern-types', function (t, fin) {
     Seneca()
       .test(fin)
-      // Just the value types from json.org, excluding object and array
+      // Just the value types from json.org, excluding object, array and null
 
       .add({ s: 's' }, function (msg, reply) {
         reply({ s: msg.s })
@@ -1416,9 +1416,6 @@ describe('seneca', function () {
       .add({ bf: false }, function (msg, reply) {
         reply({ bf: msg.bf })
       })
-      .add({ n: null }, function (msg, reply) {
-        reply({ n: msg.n })
-      })
       .gate()
       .act({ s: 's' }, function (ignore, out) {
         assert.equal(Util.inspect(out), "{ s: 's' }")
@@ -1434,9 +1431,6 @@ describe('seneca', function () {
       })
       .act({ bf: false }, function (ignore, out) {
         assert.equal(Util.inspect(out), '{ bf: false }')
-      })
-      .act({ n: null }, function (ignore, out) {
-        assert.equal(Util.inspect(out), '{ n: null }')
       })
       .ready(fin)
   })

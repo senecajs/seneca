@@ -9,6 +9,7 @@ const util_1 = __importDefault(require("util"));
 // External modules.
 const eraro_1 = __importDefault(require("eraro"));
 const gate_executor_1 = __importDefault(require("gate-executor"));
+const gex_1 = require("gex");
 const jsonic_1 = require("@tabnas/jsonic");
 const nid_1 = __importDefault(require("nid"));
 const ordu_1 = require("ordu");
@@ -334,7 +335,7 @@ const seneca_util = {
     Jsonic: jsonic_1.Jsonic,
     Nid: nid_1.default,
     Patrun: patrun_1.Patrun,
-    Gex: patrun_1.Gex,
+    Gex: gex_1.Gex,
     Shape: shape_1.Shape,
     pins: Common.pins,
     clean: Common.clean,

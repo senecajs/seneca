@@ -12,10 +12,11 @@ import Util from 'util'
 // External modules.
 import Eraro from 'eraro'
 import GateExecutor from 'gate-executor'
+import { Gex } from 'gex'
 import { Jsonic } from '@tabnas/jsonic'
 import Nid from 'nid'
 import { Ordu } from 'ordu'
-import { Patrun, Gex } from 'patrun'
+import { Patrun } from 'patrun'
 import Stats from 'rolling-stats'
 import { Shape } from 'shape'
 

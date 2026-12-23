@@ -162,7 +162,38 @@ function parse_jsonic(str: any, code: any) {
 }
 
 
-// Convert pattern object into a normalized jsonic String.
+// The text of a name or a string value in the text of a pattern: as it
+// is where Jsonic reads that back as the same string, and in double quotes
+// where it does not. The string '1' is written "1", as 1 is a number.
+const PLAIN = /^(?!(?:true|false|null)$)[A-Za-z_@*][\w@*.-]*$/
+
+function jsonic_text(str: string, name?: boolean): string {
+  if (PLAIN.test(str)) {
+    return str
+  }
+
+  try {
+    // Another property follows, so that nothing here can take it in.
+    const back: any = Jsonic((name ? str + ':0' : 'a:' + str) + ',b$:0')
+
+    if (
+      2 === Object.keys(back).length &&
+      0 === back.b$ &&
+      (name ? 0 === back[str] : str === back.a)
+    ) {
+      return str
+    }
+  }
+  catch (e: any) {
+    // Not Jsonic as it is.
+  }
+
+  return JSON.stringify(str)
+}
+
+
+// Convert pattern object into a normalized jsonic String. Jsonic reads it
+// back as the same values, each in its type.
 function pattern(patobj: any) {
   if ('string' === typeof patobj) {
     return patobj
@@ -174,7 +205,9 @@ function pattern(patobj: any) {
   Object.keys(patobj).forEach((k) => {
     let v = patobj[k]
     if (!~k.indexOf('$') && 'function' != typeof v && 'object' != typeof v) {
-      sb.push(k + ':' + v)
+      sb.push(
+        jsonic_text(k, true) + ':' + ('string' === typeof v ? jsonic_text(v) : v),
+      )
     }
   })
 
@@ -197,32 +230,19 @@ function pincanon(inpin: any) {
 }
 
 
-// A pattern value with one of these characters is a glob, or is the `*`
-// that takes any value.
-const GLOB = /[*?]/
-
-
-// In a glob, `**` is a star itself and `*?` a question mark itself. A
-// glob that has either may not match its own text.
-const ESCAPE = /\*[*?]/
-
-
-// The key of the pattern that Seneca added each piece of router data
-// for: the definition of an action, or the list of the subscriptions of
-// a pattern.
-const KEYS = new WeakMap<object, string>()
-
-
-// True if a pattern has a glob, or the `*`, among its values.
-function has_glob(patobj: any): boolean {
+// The first property of a pattern that has no value a pattern can hold,
+// and that value as text, or null if there is none. An object or a
+// function is a validation rule, or is refused elsewhere.
+function bad_pattern_value(patobj: any): { key: string, value: string } | null {
   for (const key of Object.keys(patobj || {})) {
     const val = patobj[key]
-    if ('string' === typeof val && GLOB.test(val)) {
-      return true
+
+    if (null == val || ('number' === typeof val && !Number.isFinite(val))) {
+      return { key, value: String(val) }
     }
   }
 
-  return false
+  return null
 }
 
 
@@ -239,8 +259,8 @@ function pattern_pairs(patobj: any, rules?: boolean): any {
     const val = patobj[key]
     const kind = typeof val
 
-    // A property that is not set is not part of a pattern.
-    if (null == val) {
+    // A property that has no value is not part of a pattern.
+    if (null == val || ('number' === kind && !Number.isFinite(val))) {
       continue
     }
 
@@ -262,125 +282,53 @@ function pattern_pairs(patobj: any, rules?: boolean): any {
 }
 
 
-// What tells a pattern from every other: its property names, in order,
-// each with the text of its value, as a router compares them.
-function pattern_key(pairs: any): string {
-  const names = Object.keys(pairs).sort()
-  const parts: string[] = []
+// Refuse a pattern that has a property with no value a pattern can hold.
+// `method` is the Seneca method that was given the pattern.
+function check_pattern_values(method: string, patobj: any): void {
+  const err = pattern_value_error(method, patobj)
 
-  for (let nI = 0; nI < names.length; nI++) {
-    parts.push(names[nI], String(pairs[names[nI]]))
-  }
-
-  return JSON.stringify(parts)
-}
-
-
-// Note the pattern that a router now holds this data for. Call it after
-// each `router.add`.
-function hold_pattern(patobj: any, data: any): void {
-  const pairs = pattern_pairs(patobj)
-
-  if (pairs && null != data && 'object' === typeof data) {
-    KEYS.set(data, pattern_key(pairs))
+  if (err) {
+    throw err
   }
 }
 
 
-// True if this data is held for exactly this pattern, false if it is
-// held for another, and undefined if Seneca did not add it.
-function holds_pattern(
-  data: any,
-  patobj: any,
-  rules?: boolean,
-): boolean | undefined {
-  const key = KEYS.get(data)
+function pattern_value_error(method: string, patobj: any): any {
+  const bad = bad_pattern_value(patobj)
+
+  return null == bad ? null : error('pattern_value', {
+    method,
+    key: bad.key,
+    value: bad.value,
+    pattern: pattern(pattern_pairs(patobj, true)),
+  })
+}
+
+
+// The patterns that a router holds which have the properties of this one.
+// `method` is as for `check_pattern_values`.
+function list_patterns(router: any, method: string, patobj: any): any[] {
+  const part = null == patobj ? {} : patobj
+
+  if ('object' !== typeof part || Array.isArray(part)) {
+    return []
+  }
+
+  check_pattern_values(method, part)
+
+  const pairs = pattern_pairs(part)
+
+  return pairs ? router.list(pairs).map((entry: any) => entry.pattern) : []
+}
+
+
+// The data that a router holds for exactly this pattern, or null. This is
+// not `find`, which takes a message: matched as one, a pattern with a
+// glob may find another, and one that is not held may match a glob, or a
+// `*`, of one that is. `rules` is as for `pattern_pairs`.
+function get_pattern(router: any, patobj: any, rules?: boolean): any {
   const pairs = pattern_pairs(patobj, rules)
-
-  return void 0 === key ? undefined : !!pairs && key === pattern_key(pairs)
-}
-
-
-// The data that a router holds for the pattern with exactly these
-// properties. The answer is undefined when the router does not hold that
-// pattern, and null when that cannot be told: the caller then looks the
-// pattern up as it was before, by matching it as a message. `rules` is
-// as for `pattern_pairs`.
-//
-// A router's `find` takes a message, and a pattern is not always found
-// by matching it as one. The glob of a pattern is then text like any
-// other, which a different glob may match, and a pattern that the router
-// does not hold may be matched by a glob, or a `*`, of one that it does.
-// So the router is asked for every pattern with these property names
-// that takes these values, and the one that was added for this very
-// pattern is picked out. The router itself is asked each time, as it may
-// be shared between instances, or changed by its owner.
-function find_pattern(router: any, patobj: any, rules?: boolean): any {
-  const pairs = pattern_pairs(patobj, rules)
-
-  if (!pairs) {
-    return undefined
-  }
-
-  const key = pattern_key(pairs)
-  const found = router.find(pairs, true, true)
-  let known = true
-
-  for (let fI = 0; fI < found.length; fI++) {
-    const foundkey = KEYS.get(found[fI])
-
-    if (key === foundkey) {
-      return found[fI]
-    }
-
-    known = known && void 0 !== foundkey
-  }
-
-  // Data that Seneca did not add, in a router that was supplied with it:
-  // the pattern that it is for is not known.
-  if (!known) {
-    return null
-  }
-
-  // A pattern takes its own values, so it would have been among those
-  // found, unless one of its globs has an escape. Only then is the router
-  // asked to list its patterns, which takes time in proportion to them.
-  const escape = Object.keys(pairs).some(
-    (name) => 'string' === typeof pairs[name] && ESCAPE.test(pairs[name]),
-  )
-
-  return escape ? list_pattern(router, pairs) : undefined
-}
-
-
-// As find_pattern, by a listing of the router.
-function list_pattern(router: any, pairs: any): any {
-  const names = Object.keys(pairs)
-  let entries: any[]
-
-  // A router cannot list more than some thousands of property names, nor
-  // ask for a glob of some hundred thousand characters.
-  try {
-    // The patterns with these property names and no others. A `*` asks
-    // for any value, so the values are compared as well.
-    entries = router.list(pairs, true)
-  }
-  catch (err) {
-    return null
-  }
-
-  for (let eI = 0; eI < entries.length; eI++) {
-    const match = entries[eI].match
-
-    if (
-      Object.keys(match).length === names.length &&
-      names.every((name) => String(pairs[name]) === String(match[name]))
-    ) {
-      return entries[eI].data
-    }
-  }
-
-  return undefined
+  return pairs ? router.get(pairs) : null
 }
 
 
@@ -1072,6 +1020,7 @@ function find_gubu_shape(value: any, path: string = '', seen = new Set()): strin
 
 
 export {
+  jsonic_text,
   pins,
   find_gubu_shape,
   message_props_shape,
@@ -1082,10 +1031,10 @@ export {
   parse_jsonic,
   pattern,
   pincanon,
-  has_glob,
-  find_pattern,
-  hold_pattern,
-  holds_pattern,
+  check_pattern_values,
+  pattern_value_error,
+  list_patterns,
+  get_pattern,
   noop,
   clean,
   deep,

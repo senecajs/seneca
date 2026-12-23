@@ -9,6 +9,7 @@ declare const messages: {
     add_action_function_expected: string;
     add_action_metadata_not_an_object: string;
     add_empty_pattern: string;
+    pattern_value: string;
     act_if_expects_boolean: string;
     act_not_found: string;
     act_default_bad: string;
@@ -67,6 +68,7 @@ declare const _default: {
     add_action_function_expected: string;
     add_action_metadata_not_an_object: string;
     add_empty_pattern: string;
+    pattern_value: string;
     act_if_expects_boolean: string;
     act_not_found: string;
     act_default_bad: string;
