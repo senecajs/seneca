@@ -151,10 +151,16 @@ the `redact.keys` option for adding names are in
 such as `password_set` stay readable.
 
 The entry is copied only where something is replaced, so the message,
-result and options seen by actions and callbacks keep their values.
-Entries that no listener or logger receives are not processed. Secrets
-stored under other key names are not detected: add those names to
-`redact.keys`. See [Options: redact](options.md#redact).
+result and options seen by actions and callbacks keep their values. The
+message meta data is always copied, as it is when the entry is logged:
+when an action fails, Seneca adds the original message and the error to
+the meta data (see [Error codes](error-codes.md)), and an entry that a
+listener has kept does not get them. The other objects in an entry are
+shared, so a listener that keeps entries should serialize them at once if
+actions change their messages or results. Entries that no listener or
+logger receives are not processed. Secrets stored under other key names
+are not detected: add those names to `redact.keys`. See
+[Options: redact](options.md#redact).
 
 ## Where output goes
 

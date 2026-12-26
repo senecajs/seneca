@@ -7,6 +7,7 @@ type RedactSpec = {
 };
 type Redactor = {
     (val: any, max_depth?: number): any;
+    entry: (entry: any) => any;
     active: boolean;
     mark: string;
     is_secret_key: (key: string) => boolean;
