@@ -208,9 +208,12 @@ First stable release of Seneca 4. See "Upgrading from 3.x" below.
     printed by `debug.print.options`, and the fatal error report,
     including its error text, command line arguments and, when
     printed, environment variables.
-    Actions and callbacks still receive the real values. With a `log`
+    Actions and callbacks still receive the real values. A log entry
+    has its own copy of the message meta data, so an entry that a
+    listener keeps does not get the original message, which Seneca adds
+    to the meta data (`meta.data`) when the action fails. With a `log`
     listener or debug logging, a benchmark of trivial actions runs
-    about 15-20% slower; with the default logging there is no
+    about 20-25% slower; with the default logging there is no
     measurable change.
   * Error details change with the text: `action_timeout` details keep
     the message in `message` (with secret-looking values redacted) and

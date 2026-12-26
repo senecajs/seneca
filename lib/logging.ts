@@ -320,7 +320,7 @@ function build_log(self: any) {
       // Secrets are removed once, and only from entries that are
       // delivered (see lib/redact).
       var redact = instance.private$.redact
-      var out = redact ? redact(entry) : entry
+      var out = redact ? redact.entry(entry) : entry
 
       if (has_listeners) {
         instance.emit('log', out)

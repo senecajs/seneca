@@ -18,6 +18,7 @@ import { EventEmitter } from 'events'
 import { Jsonic } from '@tabnas/jsonic'
 
 import { jsonic_text } from './common'
+import { Meta } from './meta'
 
 // A key name is split into lowercase words at "-", "_", ".", spaces,
 // digits and camelCase boundaries: apiKey, api_key and API-KEY are all
@@ -91,6 +92,7 @@ type RedactSpec = {
 
 type Redactor = {
   (val: any, max_depth?: number): any
+  entry: (entry: any) => any
   active: boolean
   mark: string
   is_secret_key: (key: string) => boolean
@@ -103,10 +105,12 @@ type Redactor = {
 const IN_PROGRESS = Symbol('in_progress')
 
 // The state of one walk: the result for each object walked so far, and
-// copies made early for objects reached again through a cycle.
+// copies made early for objects reached again through a cycle. In a log
+// entry the message meta data is always copied (see redact.entry).
 type WalkState = {
   seen: Map<any, any>
   copies: Map<any, any> | null
+  entry?: boolean
 }
 
 function words(key: string): string[] {
@@ -241,6 +245,18 @@ function make_redactor(spec?: RedactSpec): Redactor {
           out = scrub(child)
         } else if ('object' === type) {
           out = walk(child, depth + 1, limit, state)
+
+          // An error is only given its meta data for the error handler, and
+          // stays the original error object where there is nothing to redact.
+          if (
+            state.entry &&
+            out === child &&
+            child instanceof Meta &&
+            !(val instanceof Error)
+          ) {
+            out = { __proto__: Object.getPrototypeOf(child), ...child }
+            state.seen.set(child, out)
+          }
         }
 
         if (out !== child) {
@@ -318,6 +334,16 @@ function make_redactor(spec?: RedactSpec): Redactor {
       })
   }
 
+  // Redact a log entry. When an action fails, Seneca adds the original
+  // message and the error to the meta data of the message, after the entry
+  // for its start was delivered. A listener may have kept that entry, so an
+  // entry gets a copy of the meta data as it is when the entry is logged.
+  function redact_entry(entry: any): any {
+    return active
+      ? walk(entry, 0, MAX_DEPTH, { seen: new Map(), copies: null, entry: true })
+      : entry
+  }
+
   // Redact command line arguments: --name=value and --name value where
   // the name looks secret, and credentials in URLs.
   function argv(args: any[]): any[] {
@@ -353,6 +379,7 @@ function make_redactor(spec?: RedactSpec): Redactor {
     return out
   }
 
+  redact.entry = redact_entry
   redact.active = active
   redact.mark = mark
   redact.is_secret_key = is_secret_key

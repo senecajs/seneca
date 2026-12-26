@@ -97,7 +97,7 @@ also inside error messages) are replaced too. The data itself is never
 modified: actions, priors, `act-in` and `act-out` listeners and
 callbacks receive the real values. With a `log` listener or debug
 logging, every delivered entry is checked, which in a benchmark of
-trivial actions lowers throughput by about 15-20%; with the default
+trivial actions lowers throughput by about 20-25%; with the default
 logging nothing is checked.
 
 Error message text does not depend on this option: it never contains

@@ -379,6 +379,12 @@ const intern = {
       return
     }
 
+    // Before the log entry, so that the entry gets a copy of the meta data
+    // (see redact.entry), as it does of its own meta property.
+    if (opts.legacy.meta) {
+      data.msg.meta$ = meta
+    }
+
     if (!actdef.sub) {
       delegate.log.debug(
         intern.actlog(actdef, msg, meta, actctxt.origmsg, {
@@ -395,10 +401,6 @@ const intern = {
 
     if (opts.history.active) {
       private$.history.add(data)
-    }
-
-    if (opts.legacy.meta) {
-      data.msg.meta$ = meta
     }
 
     return actdef.func.call(delegate, data.msg, data.reply, data.meta)

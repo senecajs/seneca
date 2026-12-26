@@ -6,7 +6,7 @@
 // replies or the fatal error report (#954, #955).
 
 const assert = require('node:assert/strict')
-const { isDeepStrictEqual } = require('node:util')
+const { inspect, isDeepStrictEqual } = require('node:util')
 const Stringify = require('fast-safe-stringify')
 
 const { describe, it } = require('node:test')
@@ -491,6 +491,62 @@ describe('redact', function () {
       }),
     )
   })
+
+  // When an action fails, Seneca adds the original message and the error to
+  // the message meta data. An entry that a listener keeps must not get them.
+  for (const legacy of [{}, { meta: true }]) {
+    it('log-event-kept-entry ' + JSON.stringify(legacy), async function () {
+      const si = Seneca({ log: 'silent', legacy })
+      const kept = []
+      si.on('log', (entry) => kept.push(entry))
+
+      const handled = []
+      si.error(function (err) {
+        handled.push(err.meta$)
+      })
+
+      si.message('a:1', async function () {
+        throw new Error('no route to redis://user:' + SECRET + '@host')
+      })
+      si.message('a:1', async function (msg, meta) {
+        this.log.debug('note', meta)
+        return this.prior(msg)
+      })
+      si.message('b:1', async function () {
+        return this.post('a:1', { password: SECRET })
+      })
+
+      await assert.rejects(si.post('b:1', { password: SECRET, x: 1 }))
+
+      const acts = kept.filter(
+        (e) => 'act' === e.kind && 'on:point,sys:seneca' !== e.pattern,
+      )
+      assert.deepEqual(
+        acts.filter((e) => 'IN' === e.case).map((e) => e.pattern),
+        ['b:1', 'a:1', 'a:1'],
+      )
+      assert.equal(acts.filter((e) => e.data && 'note' === e.data[0]).length, 1)
+      assert.ok(acts.some((e) => 'ERR' === e.case))
+
+      for (const entry of kept) {
+        assert.ok(!Stringify(entry).includes(SECRET), entry.case)
+        assert.ok(!inspect(entry, { depth: null }).includes(SECRET), entry.case)
+      }
+
+      // The entry describes the message as it was when it was logged.
+      const start = acts.find((e) => 'IN' === e.case)
+      assert.equal(start.meta.id, start.actid)
+      assert.equal(start.meta.pattern, 'b:1')
+      assert.equal(start.meta.data, null)
+      assert.equal(start.meta.err, null)
+
+      // The error handler still gets the original message.
+      assert.equal(handled.at(-1).data.password, SECRET)
+      assert.equal(handled.at(-1).data.x, 1)
+
+      await si.close()
+    })
+  }
 
   it('redact-option', function (t, fin) {
     const { si, lines, leaks } = capture({
